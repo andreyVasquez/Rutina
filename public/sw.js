@@ -1,7 +1,7 @@
 // Service worker — Rutina de Entrenamiento PWA
 // Estrategia: network-first para navegación (contenido fresco, fallback offline),
 // cache-first para assets estáticos.
-const CACHE = "rutina-unified-v3";
+const CACHE = "rutina-unified-v4";
 const CORE = [
   "/",
   "/andrey/",
