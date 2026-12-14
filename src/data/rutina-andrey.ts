@@ -79,17 +79,6 @@ export const altCatalog: Record<string, AltDetail> = {
       "60 s de pedaleo muy suave y repite 6 veces.",
     ],
   },
-  "hip-thrust-explosivo": {
-    title: "Hip thrust explosivo",
-    reps: "4 × 6",
-    images: img("Barbell_Hip_Thrust"),
-    desc: "La potencia de cadera en la máquina de hip thrust: sube rápido, baja lento.",
-    steps: [
-      "Peso moderado: 60 % de tu hip thrust normal.",
-      "<b>Sube la cadera lo más rápido posible</b> hasta la línea recta, sin arquear la lumbar.",
-      "Baja en 2 s. Si la velocidad cae, termina la serie.",
-    ],
-  },
   "prensa": {
     title: "Prensa con las dos piernas",
     reps: "3 × 8–10",
@@ -123,6 +112,17 @@ export const altCatalog: Record<string, AltDetail> = {
       "Baja en 2–3 s sin soltar la tensión.",
     ],
   },
+  "bulgara-sin-peso": {
+    title: "Sentadilla búlgara sin peso",
+    reps: "3 × 10 / pierna",
+    images: img("Split_Squats"),
+    desc: "El mismo movimiento con tu peso: primero el equilibrio, después las mancuernas.",
+    steps: [
+      "Pie de atrás sobre el banco, el de adelante a un paso largo.",
+      "Baja lento con el torso recto hasta casi tocar el piso con la rodilla de atrás.",
+      "Sube con el talón de adelante; mismas reps por pierna.",
+    ],
+  },
   "femoral-sentado": {
     title: "Femoral sentado en máquina",
     reps: "3 × 8",
@@ -154,39 +154,6 @@ export const altCatalog: Record<string, AltDetail> = {
       "30 s a la velocidad más alta que puedas sostener, sin colgarte de las manijas.",
       "30 s a paso lento sin bajarte.",
       "Repite 5 veces.",
-    ],
-  },
-  "puente-una-pierna": {
-    title: "Puente a una pierna",
-    reps: "3 × 12 / lado",
-    images: img("Butt_Lift_Bridge"),
-    desc: "El puente (upa) en el piso: glúteo y femoral de un lado a la vez, sin máquina.",
-    steps: [
-      "Boca arriba, un pie plantado y la otra pierna estirada.",
-      "Empuja con el talón y sube la cadera hasta la línea recta, sin arquear la lumbar.",
-      "1 s arriba apretando; baja controlado. Mismas reps por lado.",
-    ],
-  },
-  "patada-gluteo-polea": {
-    title: "Patada de glúteo en polea",
-    reps: "3 × 12 / lado",
-    images: img("Glute_Kickback"),
-    desc: "Del día A de tu app: glúteo aislado con la pierna flexionada.",
-    steps: [
-      "Tobillera en la polea baja, apóyate del marco.",
-      "Patea atrás y arriba con la rodilla flexionada.",
-      "Aprieta 1 s al final; no arquees la lumbar.",
-    ],
-  },
-  "hip-thrust-barra": {
-    title: "Hip thrust con barra",
-    reps: "3 × 8–10",
-    images: img("Barbell_Hip_Thrust"),
-    desc: "El clásico sobre banco cuando la máquina está ocupada.",
-    steps: [
-      "Espalda alta en el banco, barra (con almohadilla) sobre la cadera.",
-      "Empuja con los talones hasta quedar recto de rodillas a hombros.",
-      "1 s arriba apretando el glúteo; baja controlado.",
     ],
   },
 
@@ -606,7 +573,7 @@ export const days: DayData[] = [
         ],
         alternatives: [
           { id: "sprints-cortos-bici", note: "solo los sprints, si la prensa está ocupada." },
-          { id: "hip-thrust-explosivo", note: "la potencia de cadera en máquina." },
+          { id: "prensa", note: "solo la prensa pesada, si la bici está ocupada." },
         ],
       },
       {
@@ -627,21 +594,20 @@ export const days: DayData[] = [
         ],
       },
       {
-        images: img("Barbell_Hip_Thrust"),
-        title: "Hip thrust",
-        reps: "4 × 6",
-        desc: "<b>Pesado, con 2 s de apretón arriba.</b> El glúteo rota tu cadera al golpear y es <b>el puente (upa) con el que te sacas al que te monta</b>. En la máquina, sin arquear la lumbar.",
+        images: img("Split_Squat_with_Dumbbells"),
+        title: "Sentadilla búlgara",
+        reps: "3 × 8 / pierna",
+        desc: "<b>La que más arde del día.</b> Pie de atrás sobre un banco y una mancuerna en cada mano: pierna, glúteo y equilibrio de una pierna a la vez, como en la guardia. <b>Mancuernas moderadas, torso recto</b>: la carga cuelga de las manos, no va sobre la columna.",
         watch: "Fuerza tradicional",
         steps: [
-          "En la máquina: espalda alta apoyada, cojín sobre la cadera, pies al ancho de hombros.",
-          "Sube explosivo con los talones hasta quedar recto de rodillas a hombros — ni un grado más.",
-          "<b>Aprieta el glúteo 2 s arriba</b>: trabaja el glúteo, no la lumbar.",
-          "Baja en 2 s. 90 s entre series.",
+          "Empeine del pie de atrás sobre un banco; el pie de adelante a un paso largo, mancuernas a los lados.",
+          "Baja en 2–3 s hasta que la rodilla de atrás casi toque el piso, <b>torso recto</b> y rodilla de adelante alineada con el pie.",
+          "Sube empujando fuerte con el talón de adelante.",
+          "Empieza por la pierna más débil y haz las mismas reps con la otra. 90 s entre series.",
         ],
         alternatives: [
-          { id: "hip-thrust-barra", note: "el clásico si la máquina está ocupada." },
-          { id: "patada-gluteo-polea", note: "pierna flexionada en polea." },
-          { id: "puente-una-pierna", note: "en el piso, 12 por lado." },
+          { id: "extension-una-pierna", note: "en máquina, si un día la espalda no quiere mancuernas." },
+          { id: "bulgara-sin-peso", note: "sin mancuernas, para aprender el equilibrio." },
         ],
       },
       {
