@@ -1,17 +1,19 @@
 :root{
-  --bg:#0b0b0d;
-  --bg-rgb:11,11,13;
-  --panel:#141417;
-  --panel-2:#191920;
-  --ink:#f4f1ea;
-  --mut:#9d988e;
-  --red:#ff4438;
-  --red-rgb:255,68,56;
-  --red-deep:#c4271d;
-  --amber:#ffc53d;
-  --amber-rgb:255,197,61;
-  --line:#26262c;
-  --sig:#5c594f;
+  /* Tema de Andrey (y del selector): blanco y negro. */
+  --bg:#0a0a0a;
+  --bg-rgb:10,10,10;
+  --panel:#141414;
+  --panel-2:#1a1a1a;
+  --ink:#f5f5f5;
+  --mut:#9a9a9a;
+  --red:#ffffff;
+  --red-rgb:255,255,255;
+  --red-deep:#d4d4d4;
+  --amber:#d4d4d4;
+  --amber-rgb:212,212,212;
+  --line:#262626;
+  --sig:#5a5a5a;
+  --on-accent:#0a0a0a;
   --accent:var(--red);
 }
 /* Tema de Valeria: mismos componentes, paleta rosa/lila. */
@@ -29,6 +31,7 @@
   --amber-rgb:201,166,255;
   --line:#2b222e;
   --sig:#5f5260;
+  --on-accent:#ffffff;
 }
 *{margin:0;padding:0;box-sizing:border-box}
 /* overflow-x:clip (no hidden): hidden crea un contenedor de scroll y rompe
@@ -49,7 +52,7 @@ body::before{
   content:"";position:fixed;inset:0;pointer-events:none;z-index:999;opacity:.5;
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.035 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
 }
-::selection{background:var(--red);color:#fff}
+::selection{background:var(--red);color:var(--on-accent)}
 
 /* ---------- NAV ---------- */
 .topnav{
@@ -224,7 +227,7 @@ section{padding:64px 0}
   display:inline-block;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:14px;letter-spacing:.18em;text-transform:uppercase;
   padding:5px 12px;margin:26px 0 14px;
 }
-.tier-1{background:var(--red);color:#fff}
+.tier-1{background:var(--red);color:var(--on-accent)}
 .tier-2{background:transparent;color:var(--amber);border:1px solid var(--amber)}
 .supp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(330px,100%),1fr));gap:14px}
 .supp{border:1px solid var(--line);background:var(--panel);padding:22px}
@@ -247,7 +250,7 @@ section{padding:64px 0}
 .buy p{color:var(--mut);font-size:15px;margin-top:8px}
 .buy p b{color:var(--ink)}
 .buy a{color:var(--red);text-decoration:none;border-bottom:1px solid rgba(var(--red-rgb),.4)}
-.buy a:hover{color:#ff6a60;border-color:#ff6a60}
+.buy a:hover{color:var(--red-deep);border-color:var(--red-deep)}
 .buy .warn{font-style:italic;color:var(--mut)}
 
 /* ---------- FOOTER ---------- */
@@ -399,9 +402,9 @@ html.choose .chooser{visibility:visible}
   font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut);
 }
 .chooser-card .ch-dot{width:16px;height:16px;transform:skewX(-12deg);margin-bottom:6px}
-.ch-andrey .ch-dot{background:#ff4438}
+.ch-andrey .ch-dot{background:#ffffff}
 .ch-valeria .ch-dot{background:#ff5c9d}
-.ch-andrey:hover{border-color:rgba(255,68,56,.6);transform:translateY(-4px);box-shadow:0 14px 34px rgba(0,0,0,.45)}
+.ch-andrey:hover{border-color:rgba(255,255,255,.6);transform:translateY(-4px);box-shadow:0 14px 34px rgba(0,0,0,.45)}
 .ch-valeria:hover{border-color:rgba(255,92,157,.6);transform:translateY(-4px);box-shadow:0 14px 34px rgba(0,0,0,.45)}
 .chooser-note{color:var(--mut);font-size:13px;margin-top:26px}
 
@@ -474,7 +477,7 @@ html.choose .chooser{visibility:visible}
 }
 .peso-actions{display:flex;gap:10px;justify-content:flex-end}
 .peso-save{
-  cursor:pointer;border:none;background:var(--red);color:#fff;padding:10px 22px;
+  cursor:pointer;border:none;background:var(--red);color:var(--on-accent);padding:10px 22px;
   font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:15px;letter-spacing:.1em;text-transform:uppercase;
 }
 .peso-save:hover{background:var(--red-deep)}
@@ -512,7 +515,11 @@ html.choose .chooser{visibility:visible}
 .phase dd{margin:0}
 .phase-weeks{list-style:none;margin-top:12px;display:flex;flex-wrap:wrap;gap:6px}
 .phase-weeks li{border:1px solid var(--line);background:var(--panel-2);padding:3px 9px;font-size:12.5px;color:var(--mut)}
-.phase-hoy{display:none;position:absolute;top:12px;right:12px;background:var(--red);color:#fff;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:11px;letter-spacing:.16em;text-transform:uppercase;padding:5px 9px}
+.phase-hoy{display:none;position:absolute;top:12px;right:12px;background:var(--red);color:var(--on-accent);font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:11px;letter-spacing:.16em;text-transform:uppercase;padding:5px 9px}
 .phase.hoy{border-color:var(--red);box-shadow:0 0 0 1px var(--red) inset}
 .phase.hoy::before{background:var(--red)}
 .phase.hoy .phase-hoy{display:block}
+
+/* Hero corto (perfil de Andrey): solo título y la semana. */
+.hero.hero-min{padding:56px 28px 8px;overflow:hidden}
+@media (max-width:720px){.hero.hero-min{padding:40px 22px 4px}}

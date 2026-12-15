@@ -1,6 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <g transform="translate(16 16) skewX(-12)">
-    <rect x="-9.5" y="-9.5" width="19" height="19" rx="4" fill="#ff4438"/>
-    <rect x="-4.5" y="-4.5" width="9" height="9" rx="2" fill="#0b0b0d"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#0a0a0a"/>
+  <g transform="rotate(-14 256 256)">
+    <!-- guante de boxeo -->
+    <path d="M178 352 C150 352 128 330 128 298 L128 190 C128 116 184 66 262 66 C342 66 390 118 390 196 L390 286 C390 328 362 352 322 352 Z" fill="#fff"/>
+    <!-- pulgar -->
+    <path d="M146 262 C146 222 196 208 228 236 C254 259 244 302 206 306" fill="none" stroke="#0a0a0a" stroke-width="16" stroke-linecap="round"/>
+    <!-- muñequera -->
+    <rect x="190" y="338" width="176" height="108" rx="16" fill="#fff" stroke="#0a0a0a" stroke-width="14"/>
+    <rect x="190" y="380" width="176" height="18" fill="#0a0a0a"/>
   </g>
 </svg>

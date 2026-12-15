@@ -73,7 +73,7 @@ export const profiles: Record<ProfileId, ProfileMeta> = {
     id: "andrey",
     name: "Andrey",
     title: "Rutina de Andrey — Fuerza + MMA",
-    themeColor: "#0b0b0d",
+    themeColor: "#0a0a0a",
   },
   valeria: {
     id: "valeria",

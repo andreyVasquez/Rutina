@@ -3,26 +3,19 @@ import Layout from "../layouts/Layout.astro";
 import IconSprite from "../components/IconSprite.astro";
 import Nav from "../components/Nav.astro";
 import Hero from "../components/andrey/Hero.astro";
-import Changes from "../components/andrey/Changes.astro";
-import Rules from "../components/andrey/Rules.astro";
-import Spine from "../components/andrey/Spine.astro";
 import Day from "../components/Day.astro";
 import ExerciseModal from "../components/ExerciseModal.astro";
 import WeightModal from "../components/WeightModal.astro";
-import Supplements from "../components/andrey/Supplements.astro";
 import Footer from "../components/andrey/Footer.astro";
 import { days, altCatalog } from "../data/rutina-andrey";
 
 const links = [
-  { href: "#reglas", label: "Reglas" },
-  { href: "#columna", label: "Columna" },
   { href: "#dia1", label: "Lun" },
   { href: "#dia2", label: "Mar" },
   { href: "#dia3", label: "Mié" },
   { href: "#dia4", label: "Jue" },
   { href: "#dia5", label: "Vie" },
   { href: "#dia6", label: "Finde" },
-  { href: "#suplementos", label: "Suplementos" },
 ];
 ---
 
@@ -30,12 +23,8 @@ const links = [
   <IconSprite />
   <Nav profile="andrey" links={links} />
   <Hero />
-  <Changes />
-  <Rules />
-  <Spine />
   {days.map((day) => <Day day={day} altCatalog={altCatalog} />)}
   <ExerciseModal altCatalog={altCatalog} />
   <WeightModal />
-  <Supplements />
   <Footer />
 </Layout>
