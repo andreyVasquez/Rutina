@@ -1,0 +1,70 @@
+---
+/**
+ * Copia de seguridad: los registros viven solo en este dispositivo, así que se
+ * pueden bajar a un archivo y volver a cargar en otro celular.
+ */
+---
+
+<div class="respaldo">
+  <button type="button" data-exportar>Exportar datos</button>
+  <button type="button" data-importar>Importar</button>
+  <input type="file" accept=".json,application/json" hidden />
+  <p role="status">Tus registros viven solo en este celular. Exporta una copia cada mes.</p>
+</div>
+
+<script>
+  import { PREFIJO } from "../lib/almacen.ts";
+  import { isoLocal } from "../lib/fecha.ts";
+
+  const caja = document.querySelector<HTMLElement>(".respaldo")!;
+  const archivo = caja.querySelector("input")!;
+  const estado = caja.querySelector("p")!;
+
+  caja.querySelector("[data-exportar]")!.addEventListener("click", async () => {
+    const datos: Record<string, unknown> = {};
+    for (const k of Object.keys(localStorage))
+      if (k.startsWith(PREFIJO) && k !== `${PREFIJO}perfil`) {
+        try {
+          datos[k] = JSON.parse(localStorage.getItem(k)!);
+        } catch {}
+      }
+    const file = new File([JSON.stringify({ app: "rutina", version: 1, datos })], `rutina-${isoLocal()}.json`, {
+      type: "application/json",
+    });
+    // En el iPhone la app instalada no descarga bien: ahí se usa el menú de compartir.
+    if (navigator.canShare?.({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file] });
+        estado.textContent = "Copia lista.";
+        return;
+      } catch (e) {
+        if ((e as Error).name === "AbortError") return;
+      }
+    }
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(file);
+    a.download = file.name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+    estado.textContent = "Copia descargada.";
+  });
+
+  caja.querySelector("[data-importar]")!.addEventListener("click", () => archivo.click());
+  archivo.addEventListener("change", async () => {
+    const f = archivo.files?.[0];
+    archivo.value = "";
+    if (!f) return;
+    try {
+      const copia = JSON.parse(await f.text());
+      const datos = Object.entries((copia?.app === "rutina" && copia.datos) || {}).filter(
+        ([k, v]) => k.startsWith(PREFIJO) && v !== null && typeof v === "object",
+      );
+      if (!datos.length) throw new Error("vacío");
+      if (!confirm("La copia reemplaza los registros de este celular. ¿Continuar?")) return;
+      for (const [k, v] of datos) localStorage.setItem(k, JSON.stringify(v));
+      location.reload();
+    } catch {
+      estado.textContent = "Ese archivo no es una copia de esta app.";
+    }
+  });
+</script>

@@ -1,25 +1,32 @@
 ---
-import type { AltDetail, DayData } from "../data/types";
+import type { AltDetail, DayData, Exercise } from "../data/types";
+import { idEjercicio } from "../lib/ejercicio.ts";
+import Foto from "./Foto.astro";
 
 interface Props {
   day: DayData;
   altCatalog: Record<string, AltDetail>;
+  /** Muestra la marca de "hecho" y el avance de la sesión. */
+  seguimiento?: boolean;
 }
 
-const { day, altCatalog } = Astro.props;
+const { day, altCatalog, seguimiento = false } = Astro.props;
 const gridClass = day.recovery ? "recov" : "cards";
-
-/** Id estable por ejercicio para guardar su peso: `<dia>-<slug-del-titulo>`. */
-const slug = (s: string) =>
-  s
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "");
+const descanso = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+/** Entrenamientos del Apple Watch de la sesión, en orden y sin repetir seguidos. */
+const watchPlan = day.exercises
+  .map((ex) => ex.watch)
+  .filter((w, i, todos) => w && w !== todos[i - 1]);
+/** Con seguimiento, la tarjeta solo avisa cuando hay que cambiar de entrenamiento en el reloj. */
+const avisoWatch = (i: number) => {
+  const w = day.exercises[i].watch;
+  return seguimiento && w === day.exercises[i - 1]?.watch ? undefined : w;
+};
+/** En una superserie, el primero manda directo a su pareja. */
+const pareja = (ex: Exercise) => (ex.pair?.endsWith("1") ? ex.pair[0] + "2" : undefined);
 ---
 
-<section class="day" id={day.id}>
+<section class="day" id={day.id} data-dia>
   <div class="wrap">
     <header class="day-head reveal">
       <span class="day-num">{day.num}</span>
@@ -28,6 +35,10 @@ const slug = (s: string) =>
         <h2>{day.title}</h2>
       </div>
     </header>
+    <slot />
+    {seguimiento && watchPlan.length > 0 && (
+      <p class="watch-plan">⌚ En el reloj: <b>{watchPlan.join(" → ")}</b></p>
+    )}
     {day.quote && <p class="day-quote reveal">{day.quote}</p>}
     {day.warmup && (
       <aside class="day-block warmup reveal">
@@ -39,104 +50,95 @@ const slug = (s: string) =>
         </ul>
       </aside>
     )}
+    {seguimiento && !day.recovery && (
+      <p class="avance" data-avance>
+        <span><i></i></span>
+        <b>0/{day.exercises.length}</b>
+      </p>
+    )}
     <div class={gridClass}>
       {
-        day.exercises.map((ex) => {
+        day.exercises.map((ex, i) => {
           const openable = !!(ex.steps?.length || ex.alternatives?.length);
-          const exId = `${day.id}-${slug(ex.title)}`;
+          const exId = idEjercicio(day.id, ex.title);
+          const registro = day.recovery ? "no" : (ex.registro ?? "peso");
           return (
-            <article
-              class:list={["card", "reveal", openable && "openable"]}
-              data-ex-id={exId}
-              tabindex={openable ? 0 : undefined}
-              role={openable ? "button" : undefined}
-              aria-haspopup={openable ? "dialog" : undefined}
-              aria-label={openable ? `${ex.title}: ver guía y alternativas` : undefined}
-            >
-              <div class:list={["pict", ex.images && "photo"]}>
-                {ex.images ? (
-                  <>
-                    <img
-                      class="frame"
-                      src={ex.images[0]}
-                      alt={`${ex.title} — posición inicial`}
-                      loading="lazy"
-                      width="850"
-                      height="569"
-                    />
-                    <img
-                      class="frame f2"
-                      src={ex.images[1]}
-                      alt={`${ex.title} — posición final`}
-                      loading="lazy"
-                      width="850"
-                      height="569"
-                    />
-                  </>
-                ) : (
-                  <svg class="icon">
-                    <use href={`#${ex.icon}`} />
-                  </svg>
+            <article class:list={["card", "reveal", openable && "openable"]} data-ex-id={exId}>
+              <Foto title={ex.title} images={ex.images} icon={ex.icon} lazy>
+                {avisoWatch(i) && <span class="watch">⌚ {avisoWatch(i)}</span>}
+                {openable && (
+                  <button
+                    class="hint"
+                    type="button"
+                    aria-haspopup="dialog"
+                    aria-label={`${ex.title}: ver guía y alternativas`}
+                  >
+                    + guía
+                  </button>
                 )}
-                {ex.watch && <span class="watch">⌚ {ex.watch}</span>}
-                {openable && <span class="hint">+ guía</span>}
-              </div>
+              </Foto>
               <div class="card-body">
                 <div class="card-top">
-                  <h3>{ex.title}</h3>
+                  <h3>
+                    {ex.pair && <span class="pair">{ex.pair}</span>}
+                    {ex.title}
+                  </h3>
                   <span class="reps">{ex.reps}</span>
                 </div>
                 <p set:html={ex.desc} />
-                {!day.recovery && (
-                  <button
-                    class="peso-btn"
-                    type="button"
-                    data-peso-ex={exId}
-                    data-peso-title={ex.title}
-                    aria-haspopup="dialog"
-                  >
-                    <svg class="peso-ic" aria-hidden="true">
-                      <use href="#ic-plate" />
-                    </svg>
-                    <span class="peso-label">Registrar peso</span>
-                    <b class="peso-val" hidden />
-                  </button>
-                )}
+                <div class="acciones">
+                  {registro !== "no" && (
+                    <button
+                      class="peso-btn"
+                      type="button"
+                      data-peso-ex={exId}
+                      data-peso-title={ex.title}
+                      data-peso-reps={ex.reps}
+                      data-registro={registro}
+                      aria-haspopup="dialog"
+                    >
+                      <svg class="peso-ic" aria-hidden="true">
+                        <use href="#ic-plate" />
+                      </svg>
+                      <span class="peso-label">Registrar</span>
+                      <b class="peso-val" hidden />
+                    </button>
+                  )}
+                  {ex.rest && (
+                    <button
+                      class="rest-btn"
+                      type="button"
+                      data-rest={ex.rest}
+                      aria-label={`Descansar ${ex.rest} segundos`}
+                    >
+                      ⏱ {descanso(ex.rest)}
+                    </button>
+                  )}
+                  {pareja(ex) && <span class="sin-descanso">Sin descanso → {pareja(ex)}</span>}
+                  {seguimiento && (
+                    <button
+                      class="hecho-btn"
+                      type="button"
+                      aria-pressed="false"
+                      aria-label={`${ex.title}: marcar como hecho`}
+                    >
+                      ✓
+                    </button>
+                  )}
+                </div>
               </div>
               {openable && (
                 <template class="card-detail">
-                  <div class:list={["pict", "ex-pict", ex.images && "photo"]}>
-                    {ex.images ? (
-                      <>
-                        <img
-                          class="frame"
-                          src={ex.images[0]}
-                          alt={`${ex.title} — posición inicial`}
-                          width="850"
-                          height="569"
-                        />
-                        <img
-                          class="frame f2"
-                          src={ex.images[1]}
-                          alt={`${ex.title} — posición final`}
-                          width="850"
-                          height="569"
-                        />
-                      </>
-                    ) : (
-                      <svg class="icon">
-                        <use href={`#${ex.icon}`} />
-                      </svg>
-                    )}
+                  <Foto class="ex-pict" title={ex.title} images={ex.images} icon={ex.icon}>
                     {ex.watch && <span class="watch">⌚ {ex.watch}</span>}
-                  </div>
+                  </Foto>
                   <div class="ex-info">
                     <div class="ex-top">
-                      <h3>{ex.title}</h3>
+                      <h3 tabindex="-1">{ex.title}</h3>
                       <span class="reps">{ex.reps}</span>
                     </div>
                     <p class="ex-desc" set:html={ex.desc} />
-                    {ex.steps?.length && (
+                    {!!ex.steps?.length && (
                       <>
                         <h4 class="ex-sec">Cómo hacerlo</h4>
                         <ol class="ex-steps">
@@ -146,21 +148,17 @@ const slug = (s: string) =>
                         </ol>
                       </>
                     )}
-                    {ex.alternatives?.length && (
+                    {!!ex.alternatives?.length && (
                       <>
                         <h4 class="ex-sec">Alternativas</h4>
-                        <p class="ex-alts-hint">Toca una alternativa para ver su guía.</p>
                         <ul class="ex-alts">
                           {ex.alternatives.map((a) => (
-                            <li
-                              data-alt={a.id}
-                              tabindex="0"
-                              role="button"
-                              aria-label={`Ver guía: ${altCatalog[a.id].title}`}
-                            >
-                              <b>{altCatalog[a.id].title}</b>
-                              {a.note && <span> — {a.note}</span>}
-                              <span class="alt-go" aria-hidden="true">›</span>
+                            <li>
+                              <button type="button" data-alt={a.id}>
+                                <b>{altCatalog[a.id].title}</b>
+                                {a.note && <span> — {a.note}</span>}
+                                <span class="alt-go" aria-hidden="true">›</span>
+                              </button>
                             </li>
                           ))}
                         </ul>

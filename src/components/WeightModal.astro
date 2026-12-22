@@ -1,28 +1,32 @@
 ---
 /**
- * Registro de peso por ejercicio: el botón "Registrar peso" de cada tarjeta
- * abre este <dialog> con una rueda (scroll-snap) para elegir kg + fracción.
+ * Registro por ejercicio: el botón de cada tarjeta abre este <dialog> con una
+ * rueda (scroll-snap) para los kilos y las repeticiones de cada serie. Con eso
+ * dice si la próxima vez toca subir de peso (ver src/lib/progreso.ts).
+ *
  * Se guarda por perfil en localStorage (`rutina:pesos:<perfil>`), con
- * historial de registros. `pesos-iniciales.json` sirve de semilla la primera
- * vez que se abre la app en un dispositivo, y `pesos-renombres.json` mueve el
- * registro de los ejercicios que cambiaron de día o de nombre.
+ * historial. `pesos-iniciales.json` sirve de semilla la primera vez que se abre
+ * la app en un dispositivo, y `pesos-renombres.json` mueve el registro de los
+ * ejercicios que cambiaron de día o de nombre.
  */
 ---
 
-<dialog class="peso-modal" id="peso-modal" aria-label="Registrar peso">
+<dialog class="peso-modal" id="peso-modal" aria-labelledby="peso-title">
   <div class="peso-sheet">
     <button class="peso-close" type="button" aria-label="Cerrar">✕</button>
-    <p class="peso-kicker">Registrar peso</p>
-    <h3 class="peso-title"></h3>
-    <p class="peso-last"></p>
-    <div class="peso-picker" aria-label="Selector de kilos">
-      <div class="peso-wheel" data-wheel="int" tabindex="0" aria-label="Kilos"></div>
-      <div class="peso-wheel peso-wheel-dec" data-wheel="dec" tabindex="0" aria-label="Fracción"></div>
+    <h3 class="peso-title" id="peso-title"></h3>
+    <p class="peso-consejo"></p>
+    <ul class="peso-historial"></ul>
+    <div class="peso-picker">
+      <div class="peso-wheel" data-wheel="int" tabindex="0" role="spinbutton" aria-label="Kilos"></div>
+      <div class="peso-wheel peso-wheel-dec" data-wheel="dec" tabindex="0" role="spinbutton" aria-label="Fracción de kilo"></div>
       <span class="peso-unit">kg</span>
       <i class="peso-focus" aria-hidden="true"></i>
     </div>
+    <div class="peso-series" role="group"></div>
+    <p class="peso-error" role="alert"></p>
     <div class="peso-actions">
-      <button class="peso-clear" type="button" hidden>Borrar</button>
+      <button class="peso-clear" type="button" hidden>Borrar último</button>
       <button class="peso-save" type="button">Guardar</button>
     </div>
   </div>
@@ -31,86 +35,71 @@
 <script>
   import seed from "../data/pesos-iniciales.json";
   import renombres from "../data/pesos-renombres.json";
+  import { clave, guardar, leer, perfil } from "../lib/almacen.ts";
+  import { fechaCorta, isoLocal } from "../lib/fecha.ts";
+  import { anotar, leerMeta, veredicto, type Entrada, type Meta, type Registro } from "../lib/progreso.ts";
 
   const modal = document.getElementById("peso-modal") as HTMLDialogElement | null;
 
   if (modal && typeof modal.showModal === "function") {
-    const profile = document.documentElement.dataset.profile ?? "andrey";
-    const KEY = `rutina:pesos:${profile}`;
-    const seedMap: Record<string, number> =
-      (seed as Record<string, any>)[profile] ?? {};
-
-    interface Entry {
-      kg: number;
-      fecha: string;
-      historial: { kg: number; fecha: string }[];
-    }
-
-    const load = (): Record<string, Entry> => {
-      try {
-        return JSON.parse(localStorage.getItem(KEY) ?? "{}");
-      } catch {
-        return {};
-      }
-    };
-    const store = (data: Record<string, Entry>) => {
-      try {
-        localStorage.setItem(KEY, JSON.stringify(data));
-      } catch {}
-    };
+    type Datos = Record<string, Entrada>;
+    const KEY = clave("pesos");
+    const seedMap = (seed as unknown as Record<string, Record<string, number>>)[perfil()] ?? {};
+    const load = () => leer<Datos>(KEY, {});
 
     // Ejercicios que cambiaron de día o de nombre: su registro pasa al id nuevo.
-    const moves: Record<string, string> =
-      (renombres as Record<string, any>)[profile] ?? {};
+    const moves = (renombres as unknown as Record<string, Record<string, string>>)[perfil()] ?? {};
     {
       const data = load();
       let changed = false;
       for (const [viejo, nuevo] of Object.entries(moves)) {
-        if (data[viejo] && !data[nuevo]) {
+        const sigueEnUso = document.querySelector(`[data-ex-id="${viejo}"]`);
+        if (data[viejo] && !data[nuevo] && !sigueEnUso) {
           data[nuevo] = data[viejo];
           delete data[viejo];
           changed = true;
         }
       }
-      if (changed) store(data);
+      if (changed) guardar(KEY, data);
     }
 
-    const currentKg = (exId: string): number | undefined =>
-      load()[exId]?.kg ?? seedMap[exId];
+    const kilos = (kg: number) => kg.toLocaleString("es-CO") + " kg";
+    const resumen = (r: Registro, soloReps: boolean) =>
+      [!soloReps && kilos(r.kg), r.reps?.join("-")].filter(Boolean).join(" × ");
 
-    const fmt = (kg: number) => kg.toLocaleString("es-CO") + " kg";
-
-    /* ---- badges en las tarjetas ---- */
-    const paintBtn = (btn: HTMLElement) => {
-      const kg = currentKg(btn.dataset.pesoEx!);
-      const val = btn.querySelector<HTMLElement>(".peso-val")!;
-      const label = btn.querySelector<HTMLElement>(".peso-label")!;
-      if (kg != null) {
-        val.textContent = fmt(kg);
-        val.hidden = false;
-        label.textContent = "Peso";
-        btn.classList.add("has-peso");
-      } else {
-        val.hidden = true;
-        label.textContent = "Registrar peso";
-        btn.classList.remove("has-peso");
-      }
-    };
+    /* ---- botones de las tarjetas ---- */
     const buttons = document.querySelectorAll<HTMLElement>(".peso-btn");
+    const metaDe = (btn: HTMLElement) => leerMeta(btn.dataset.pesoReps ?? "");
+    const esSoloReps = (btn: HTMLElement) => btn.dataset.registro === "reps";
+
+    const paintBtn = (btn: HTMLElement) => {
+      const id = btn.dataset.pesoEx!;
+      const entry: Registro | undefined =
+        load()[id] ?? (seedMap[id] != null ? { kg: seedMap[id], fecha: "" } : undefined);
+      const val = btn.querySelector<HTMLElement>(".peso-val")!;
+      btn.querySelector<HTMLElement>(".peso-label")!.hidden = !!entry;
+      val.hidden = !entry;
+      val.textContent = entry ? resumen(entry, esSoloReps(btn)) : "";
+      btn.classList.toggle("has-peso", !!entry);
+      btn.classList.toggle("sube", veredicto(entry, metaDe(btn)) === "subir");
+    };
     buttons.forEach(paintBtn);
 
-    /* ---- rueda ---- */
-    const INTS = Array.from({ length: 201 }, (_, i) => i); // 0–200 kg
+    /* ---- rueda de kilos ---- */
+    const INTS = Array.from({ length: 301 }, (_, i) => i); // 0–300 kg (la prensa pasa de 200)
     const DECS = [0, 0.25, 0.5, 0.75];
     const ITEM_H = 44;
 
-    const intWheel = modal.querySelector<HTMLElement>('[data-wheel="int"]')!;
-    const decWheel = modal.querySelector<HTMLElement>('[data-wheel="dec"]')!;
-    const title = modal.querySelector<HTMLElement>(".peso-title")!;
-    const last = modal.querySelector<HTMLElement>(".peso-last")!;
-    const saveBtn = modal.querySelector<HTMLButtonElement>(".peso-save")!;
-    const clearBtn = modal.querySelector<HTMLButtonElement>(".peso-clear")!;
-    const closeBtn = modal.querySelector<HTMLButtonElement>(".peso-close")!;
+    const $ = <T extends HTMLElement>(sel: string) => modal.querySelector<T>(sel)!;
+    const intWheel = $('[data-wheel="int"]');
+    const decWheel = $('[data-wheel="dec"]');
+    const picker = $(".peso-picker");
+    const title = $(".peso-title");
+    const consejo = $(".peso-consejo");
+    const historial = $(".peso-historial");
+    const series = $(".peso-series");
+    const error = $(".peso-error");
+    const clearBtn = $<HTMLButtonElement>(".peso-clear");
 
     const fill = (wheel: HTMLElement, values: number[], render: (v: number) => string) => {
       wheel.replaceChildren(
@@ -121,105 +110,181 @@
           return d;
         }),
       );
+      wheel.setAttribute("aria-valuemin", String(values[0]));
+      wheel.setAttribute("aria-valuemax", String(values.at(-1)));
     };
     fill(intWheel, INTS, String);
     fill(decWheel, DECS, (v) => (v === 0 ? ",0" : "," + String(v).slice(2)));
 
-    const setIndex = (wheel: HTMLElement, i: number, smooth = false) => {
+    const valores = (wheel: HTMLElement) => (wheel === intWheel ? INTS : DECS);
+    const getIndex = (wheel: HTMLElement) =>
+      Math.max(0, Math.min(valores(wheel).length - 1, Math.round(wheel.scrollTop / ITEM_H)));
+    const setIndex = (wheel: HTMLElement, i: number, smooth = false) =>
       wheel.scrollTo({ top: i * ITEM_H, behavior: smooth ? "smooth" : "auto" });
-    };
-    const getIndex = (wheel: HTMLElement, max: number) =>
-      Math.max(0, Math.min(max, Math.round(wheel.scrollTop / ITEM_H)));
 
     // Resalta el ítem centrado mientras gira la rueda.
-    const markActive = (wheel: HTMLElement, max: number) => {
-      const i = getIndex(wheel, max);
-      wheel.querySelectorAll(".peso-item").forEach((el, j) => {
-        el.classList.toggle("on", j === i);
-      });
+    const markActive = (wheel: HTMLElement) => {
+      const activo = wheel.children[getIndex(wheel)];
+      const previo = wheel.querySelector(".on");
+      if (previo === activo) return;
+      previo?.classList.remove("on");
+      activo.classList.add("on");
+      wheel.setAttribute("aria-valuenow", String(valores(wheel)[getIndex(wheel)]));
     };
     [intWheel, decWheel].forEach((wheel) => {
-      const max = wheel === intWheel ? INTS.length - 1 : DECS.length - 1;
-      wheel.addEventListener("scroll", () => markActive(wheel, max), { passive: true });
+      wheel.addEventListener("scroll", () => markActive(wheel), { passive: true });
       // Tocar un ítem lo centra.
       wheel.addEventListener("click", (e) => {
         const item = (e.target as HTMLElement).closest(".peso-item");
-        if (!item) return;
-        const i = Array.prototype.indexOf.call(wheel.children, item);
-        setIndex(wheel, i, true);
+        if (item) setIndex(wheel, Array.prototype.indexOf.call(wheel.children, item), true);
+      });
+      wheel.addEventListener("keydown", (e) => {
+        const paso = { ArrowUp: 1, ArrowDown: -1, PageUp: 5, PageDown: -5 }[e.key];
+        if (!paso) return;
+        e.preventDefault();
+        setIndex(wheel, getIndex(wheel) + paso);
       });
     });
 
+    /* ---- repeticiones por serie ---- */
+    let reps: number[] = [];
+    const pintarSeries = (meta: Meta | null) => {
+      series.hidden = !meta;
+      if (!meta) return series.replaceChildren();
+      const paso = meta.unidad === "reps" ? 1 : 5;
+      const unidad = meta.unidad === "reps" ? "repeticiones" : meta.unidad === "s" ? "segundos" : "metros";
+      series.setAttribute("aria-label", `${unidad} por serie`);
+      series.replaceChildren(
+        ...reps.map((_, i) => {
+          const col = document.createElement("div");
+          const num = document.createElement("output");
+          const pintar = () => {
+            num.textContent = String(reps[i]);
+            num.classList.toggle("tope", reps[i] >= meta.max);
+          };
+          const boton = (signo: 1 | -1) => {
+            const b = document.createElement("button");
+            b.type = "button";
+            b.textContent = signo > 0 ? "+" : "−";
+            b.setAttribute("aria-label", `Serie ${i + 1}: ${signo > 0 ? "más" : "menos"} ${unidad}`);
+            b.addEventListener("click", () => {
+              reps[i] = Math.max(0, reps[i] + signo * paso);
+              pintar();
+            });
+            return b;
+          };
+          const rotulo = document.createElement("span");
+          rotulo.textContent = `S${i + 1}`;
+          pintar();
+          col.append(rotulo, boton(1), num, boton(-1));
+          return col;
+        }),
+      );
+    };
+
     /* ---- abrir / guardar ---- */
-    let currentEx = "";
     let currentBtn: HTMLElement | null = null;
 
+    const textoConsejo = (ultimo: Registro | undefined, meta: Meta | null, soloReps: boolean) => {
+      const rango = meta && (meta.min === meta.max ? `${meta.max}` : `${meta.min}–${meta.max}`);
+      switch (veredicto(ultimo, meta)) {
+        case "subir":
+          return soloReps ? "Rango completo: hoy hazlo más difícil." : "Rango completo: hoy sube a la siguiente placa.";
+        case "bajar":
+          return soloReps ? "Quedó corto: hazlo más fácil y llega al rango." : "Muy pesado: baja una placa y llega al rango.";
+        case "repetir":
+          return soloReps
+            ? `Llega a ${meta!.max} en todas las series.`
+            : `Mismo peso: llega a ${meta!.max} en todas las series.`;
+        default:
+          return meta
+            ? `${meta.series} series de ${rango}. Al completar ${meta.max} en todas, ${soloReps ? "hazlo más difícil" : "sube el peso"}.`
+            : "";
+      }
+    };
+
     const open = (btn: HTMLElement) => {
-      currentEx = btn.dataset.pesoEx!;
       currentBtn = btn;
+      const id = btn.dataset.pesoEx!;
+      const meta = metaDe(btn);
+      const soloReps = esSoloReps(btn);
+      const entry = load()[id];
+      const hoy = isoLocal();
+      // El consejo sale de la última sesión anterior a hoy, no de lo que se acaba de anotar.
+      const previo = entry?.historial?.findLast((r) => r.fecha !== hoy) ?? (entry?.fecha !== hoy ? entry : undefined);
+      const base = entry?.fecha === hoy ? entry : previo;
+
       title.textContent = btn.dataset.pesoTitle ?? "";
-      const entry = load()[currentEx];
-      last.textContent = entry
-        ? `Último: ${fmt(entry.kg)} · ${entry.fecha}`
-        : "Sin registros todavía";
-      clearBtn.hidden = !entry;
-      const kg = currentKg(currentEx) ?? 20;
-      const intPart = Math.floor(kg);
-      const decPart = kg - intPart;
-      const decIdx = DECS.reduce(
-        (best, v, i) => (Math.abs(v - decPart) < Math.abs(DECS[best] - decPart) ? i : best),
-        0,
+      consejo.textContent = textoConsejo(previo, meta, soloReps);
+      consejo.classList.toggle("sube", veredicto(previo, meta) === "subir");
+      error.textContent = "";
+      historial.replaceChildren(
+        ...(entry?.historial ?? []).slice(-3).reverse().map((r) => {
+          const li = document.createElement("li");
+          const f = document.createElement("span");
+          f.textContent = r.fecha === hoy ? "hoy" : fechaCorta(r.fecha);
+          li.append(f, resumen(r, soloReps));
+          return li;
+        }),
       );
+      clearBtn.hidden = !entry;
+      picker.hidden = soloReps;
+
+      const subio = base === previo && veredicto(previo, meta) === "subir";
+      reps = meta
+        ? Array.from({ length: meta.series }, (_, i) => (subio ? undefined : base?.reps?.[i]) ?? meta.min)
+        : [];
+      pintarSeries(meta);
+
+      const kg = base?.kg ?? seedMap[id] ?? 20;
+      const entero = Math.min(Math.floor(kg), INTS.at(-1)!);
       modal.showModal();
-      document.body.style.overflow = "hidden";
       // El scroll solo funciona con el dialog ya visible.
       requestAnimationFrame(() => {
-        setIndex(intWheel, Math.min(intPart, 200));
-        setIndex(decWheel, decIdx);
-        markActive(intWheel, INTS.length - 1);
-        markActive(decWheel, DECS.length - 1);
+        setIndex(intWheel, entero);
+        setIndex(decWheel, Math.min(DECS.length - 1, Math.round((kg - Math.floor(kg)) * 4)));
+        [intWheel, decWheel].forEach(markActive);
       });
     };
 
-    buttons.forEach((btn) => {
-      btn.addEventListener("click", (e) => {
-        e.stopPropagation(); // no abrir la guía del ejercicio
-        open(btn);
-      });
-    });
+    buttons.forEach((btn) => btn.addEventListener("click", () => open(btn)));
 
-    saveBtn.addEventListener("click", () => {
-      const kg =
-        INTS[getIndex(intWheel, INTS.length - 1)] +
-        DECS[getIndex(decWheel, DECS.length - 1)];
-      const fecha = new Date().toISOString().slice(0, 10);
-      const data = load();
-      const prev = data[currentEx];
-      data[currentEx] = {
-        kg,
-        fecha,
-        historial: [...(prev?.historial ?? []), { kg, fecha }].slice(-50),
-      };
-      store(data);
-      if (currentBtn) paintBtn(currentBtn);
-      if (navigator.vibrate) navigator.vibrate(10);
+    const cerrar = (id: string, data: Datos) => {
+      if (!guardar(KEY, data)) {
+        error.textContent = "No se pudo guardar: el navegador bloqueó el almacenamiento.";
+        return false;
+      }
+      buttons.forEach((b) => b.dataset.pesoEx === id && paintBtn(b));
       modal.close();
+      return true;
+    };
+
+    $(".peso-save").addEventListener("click", () => {
+      if (!currentBtn) return;
+      const id = currentBtn.dataset.pesoEx!;
+      const kg = esSoloReps(currentBtn) ? 0 : INTS[getIndex(intWheel)] + DECS[getIndex(decWheel)];
+      const data = load();
+      data[id] = anotar(data[id], { kg, fecha: isoLocal(), ...(reps.length && { reps: [...reps] }) });
+      if (cerrar(id, data)) {
+        navigator.vibrate?.(10);
+        document.dispatchEvent(new CustomEvent("rutina:registro", { detail: id }));
+      }
     });
 
+    // Borra solo el último registro: el historial anterior se conserva.
     clearBtn.addEventListener("click", () => {
+      if (!currentBtn) return;
+      const id = currentBtn.dataset.pesoEx!;
       const data = load();
-      delete data[currentEx];
-      store(data);
-      if (currentBtn) paintBtn(currentBtn);
-      modal.close();
+      const resto = (data[id]?.historial ?? []).slice(0, -1);
+      if (resto.length) data[id] = { ...resto.at(-1)!, historial: resto };
+      else delete data[id];
+      cerrar(id, data);
     });
 
-    closeBtn.addEventListener("click", () => modal.close());
+    $(".peso-close").addEventListener("click", () => modal.close());
     modal.addEventListener("click", (e) => {
       if (e.target === modal) modal.close();
-    });
-    modal.addEventListener("close", () => {
-      document.body.style.overflow = "";
     });
   }
 </script>

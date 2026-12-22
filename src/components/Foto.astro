@@ -1,0 +1,37 @@
+---
+/** Recuadro de un ejercicio: sus dos fotos alternándose o, si no hay, el icono. */
+interface Props {
+  title: string;
+  images?: [string, string];
+  icon?: string;
+  class?: string;
+  /** Carga diferida: para las tarjetas; dentro de un <template> no hace falta. */
+  lazy?: boolean;
+}
+
+const { title, images, icon, class: clase, lazy } = Astro.props;
+const poses = ["posición inicial", "posición final"];
+---
+
+<div class:list={["pict", images && "photo", clase]}>
+  {
+    images ? (
+      images.map((src, i) => (
+        <img
+          class:list={["frame", i === 1 && "f2"]}
+          src={src}
+          alt={`${title} — ${poses[i]}`}
+          loading={lazy ? "lazy" : undefined}
+          decoding="async"
+          width="640"
+          height="428"
+        />
+      ))
+    ) : (
+      <svg class="icon" aria-hidden="true">
+        <use href={`#${icon}`} />
+      </svg>
+    )
+  }
+  <slot />
+</div>

@@ -1,10 +1,5 @@
 import type { AltDetail, DayData } from "./types";
-
-/** Fotos de free-exercise-db (dominio público), descargadas a /public/exercises. */
-const img = (id: string): [string, string] => [
-  `/exercises/${id}_0.jpg`,
-  `/exercises/${id}_1.jpg`,
-];
+import { img } from "./fotos.ts";
 
 /**
  * Preparación para el ascenso al volcán Acatenango (Guatemala):

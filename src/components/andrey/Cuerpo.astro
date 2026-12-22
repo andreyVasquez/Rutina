@@ -1,0 +1,92 @@
+---
+/**
+ * Peso y cintura, una vez por semana. Para verse marcado manda la grasa, no la
+ * rutina: esto dice si la comida va bien (ver src/lib/cuerpo.ts).
+ */
+---
+
+<section class="day" id="cuerpo">
+  <div class="wrap">
+    <header class="day-head">
+      <div>
+        <p class="day-kicker">Una vez por semana · en ayunas</p>
+        <h2>Peso y cintura</h2>
+      </div>
+    </header>
+    <form class="cuerpo-form">
+      <label>Peso (kg)<input name="kg" type="text" inputmode="decimal" autocomplete="off" required /></label>
+      <label>Cintura (cm)<input name="cintura" type="text" inputmode="decimal" autocomplete="off" placeholder="en el ombligo" /></label>
+      <button type="submit">Guardar</button>
+    </form>
+    <p class="cuerpo-error" role="alert"></p>
+    <p class="cuerpo-lectura" role="status"></p>
+    <ul class="cuerpo-lista"></ul>
+  </div>
+</section>
+
+<script>
+  import { clave, guardar, leer } from "../../lib/almacen.ts";
+  import { lectura, tendencia, type Medida } from "../../lib/cuerpo.ts";
+  import { fechaCorta, isoLocal } from "../../lib/fecha.ts";
+
+  const KEY = clave("cuerpo");
+  const form = document.querySelector<HTMLFormElement>(".cuerpo-form")!;
+  const error = document.querySelector<HTMLElement>(".cuerpo-error")!;
+  const texto = document.querySelector<HTMLElement>(".cuerpo-lectura")!;
+  const lista = document.querySelector<HTMLElement>(".cuerpo-lista")!;
+
+  const num = (n: number, signo = false) =>
+    n.toLocaleString("es-CO", { maximumFractionDigits: 1, signDisplay: signo ? "exceptZero" : "auto" });
+
+  const pintar = () => {
+    const medidas = leer<Medida[]>(KEY, []);
+    const t = tendencia(medidas);
+    texto.textContent = t
+      ? `${num(t.kgSemana, true)} kg por semana${t.cintura != null ? ` · cintura ${num(t.cintura, true)} cm en ${t.dias} días` : ""}. ${lectura(t, medidas.at(-1)!.kg)}`
+      : medidas.length
+        ? "Con dos medidas separadas por 2 semanas te digo si vas bien."
+        : "";
+    lista.replaceChildren(
+      ...medidas.slice(-6).reverse().map((m) => {
+        const li = document.createElement("li");
+        const f = document.createElement("span");
+        f.textContent = fechaCorta(m.fecha);
+        const v = document.createElement("b");
+        v.textContent = [`${num(m.kg)} kg`, m.cintura && `${num(m.cintura)} cm`].filter(Boolean).join(" · ");
+        const x = document.createElement("button");
+        x.type = "button";
+        x.textContent = "✕";
+        x.setAttribute("aria-label", `Borrar la medida del ${fechaCorta(m.fecha)}`);
+        x.addEventListener("click", () => actualizar(leer<Medida[]>(KEY, []).filter((o) => o.fecha !== m.fecha)));
+        li.append(f, v, x);
+        return li;
+      }),
+    );
+  };
+
+  const actualizar = (medidas: Medida[]) => {
+    const ok = guardar(KEY, medidas);
+    error.textContent = ok ? "" : "No se pudo guardar: el navegador bloqueó el almacenamiento.";
+    pintar();
+    document.dispatchEvent(new Event("rutina:cuerpo"));
+    return ok;
+  };
+
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const datos = new FormData(form);
+    // En Colombia el decimal se escribe con coma; type=number la rechaza en algunos teclados.
+    const valor = (k: string) => Number(String(datos.get(k) ?? "").trim().replace(",", "."));
+    const kg = valor("kg");
+    const cintura = valor("cintura");
+    if (!(kg >= 30 && kg <= 250)) return void (error.textContent = "Escribe el peso en kilos, por ejemplo 78,5.");
+    if (Number.isNaN(cintura) || (cintura && !(cintura >= 40 && cintura <= 200)))
+      return void (error.textContent = "Escribe la cintura en centímetros, por ejemplo 84.");
+    const fecha = isoLocal();
+    const nueva: Medida = { fecha, kg, ...(cintura && { cintura }) };
+    const otras = leer<Medida[]>(KEY, []).filter((m) => m.fecha !== fecha);
+    if (actualizar([...otras, nueva].sort((a, b) => a.fecha.localeCompare(b.fecha)))) form.reset();
+  });
+
+  pintar();
+</script>

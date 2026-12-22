@@ -1,4 +1,10 @@
 ---
+import "@fontsource/anton/latin-400.css";
+import "@fontsource/barlow/latin-400.css";
+import "@fontsource/barlow/latin-400-italic.css";
+import "@fontsource/barlow/latin-700.css";
+import "@fontsource/barlow-condensed/latin-600.css";
+import "@fontsource/barlow-condensed/latin-700.css";
 import "../styles/global.css";
 import { profiles, type ProfileId } from "../data/types";
 
@@ -23,12 +29,14 @@ const themeColor = meta?.themeColor ?? "#0a0a0a";
       content="width=device-width, initial-scale=1.0, viewport-fit=cover"
     />
     <title>{docTitle}</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600;700&display=swap"
-      rel="stylesheet"
-    />
+    <!-- App personal: que no salga en buscadores. -->
+    <meta name="robots" content="noindex, nofollow" />
+    <noscript>
+      <style is:inline>
+        .reveal { opacity: 1; transform: none; }
+        .chooser { visibility: visible; }
+      </style>
+    </noscript>
 
     <!-- PWA / iconos -->
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
@@ -47,43 +55,73 @@ const themeColor = meta?.themeColor ?? "#0a0a0a";
   </head>
   <body>
     <slot />
+
+    <script>
+      // Registra el service worker solo en producción (evita cachear en dev).
+      if (import.meta.env.PROD && "serviceWorker" in navigator) {
+        window.addEventListener("load", () => {
+          navigator.serviceWorker.register("/sw.js").catch(() => {});
+        });
+      }
+
+      // Recuerda el perfil de esta página para próximas visitas a "/".
+      const profile = document.documentElement.dataset.profile;
+      if (profile) {
+        try {
+          localStorage.setItem("rutina:perfil", profile);
+        } catch {}
+      }
+
+      // Aparición al hacer scroll. Al terminar se quitan las clases: si no, la
+      // transición y el transform de .reveal pisan el :hover de las tarjetas.
+      const els = document.querySelectorAll<HTMLElement>(".reveal");
+      const limpiar = (el: HTMLElement) => {
+        el.classList.remove("reveal", "in");
+        el.style.transitionDelay = "";
+      };
+      if (!("IntersectionObserver" in window) || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        els.forEach(limpiar);
+      } else {
+        const io = new IntersectionObserver(
+          (entries) => {
+            entries
+              .filter((en) => en.isIntersecting)
+              .forEach((en, i) => {
+                const el = en.target as HTMLElement;
+                io.unobserve(el);
+                const espera = Math.min(i * 45, 180);
+                el.style.transitionDelay = `${espera}ms`;
+                el.classList.add("in");
+                setTimeout(() => limpiar(el), 450 + espera);
+              });
+          },
+          { threshold: 0.05, rootMargin: "0px 0px -20px 0px" },
+        );
+        els.forEach((e) => io.observe(e));
+      }
+
+      // En el gym la señal falla: con la página ya cargada, pide por el service
+      // worker lo que falte en caché. El CSS, el JS y las fuentes de la primera
+      // visita bajan antes de que él exista; las fotos incluyen las de las guías.
+      const guardarOffline = async () => {
+        const urls = new Set(
+          performance
+            .getEntriesByType("resource")
+            .map((r) => new URL(r.name))
+            .filter((u) => u.origin === location.origin && u.pathname.startsWith("/_astro/"))
+            .map((u) => u.pathname),
+        );
+        const juntar = (raiz: ParentNode) =>
+          raiz.querySelectorAll("img").forEach((i) => urls.add(i.getAttribute("src")!));
+        juntar(document);
+        document.querySelectorAll("template").forEach((t) => juntar(t.content));
+        for (const u of urls)
+          if (!(await caches.match(u))) await fetch(u, { priority: "low" }).catch(() => {});
+      };
+      const ahorro = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
+      if (import.meta.env.PROD && "serviceWorker" in navigator && !ahorro) {
+        navigator.serviceWorker.ready.then(() => setTimeout(guardarOffline, 1500));
+      }
+    </script>
   </body>
 </html>
-
-<script>
-  // Registra el service worker solo en producción (evita cachear en dev).
-  if (import.meta.env.PROD && "serviceWorker" in navigator) {
-    window.addEventListener("load", () => {
-      navigator.serviceWorker.register("/sw.js").catch(() => {});
-    });
-  }
-
-  // Recuerda el perfil de esta página para próximas visitas a "/".
-  const profile = document.documentElement.dataset.profile;
-  if (profile) {
-    try {
-      localStorage.setItem("rutina:perfil", profile);
-    } catch {}
-  }
-
-  const els = document.querySelectorAll<HTMLElement>(".reveal");
-  if (!("IntersectionObserver" in window)) {
-    els.forEach((e) => e.classList.add("in"));
-  } else {
-    const io = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((en) => {
-          if (en.isIntersecting) {
-            en.target.classList.add("in");
-            io.unobserve(en.target);
-          }
-        });
-      },
-      { threshold: 0.12, rootMargin: "0px 0px -30px 0px" },
-    );
-    els.forEach((e, i) => {
-      e.style.transitionDelay = Math.min((i % 6) * 55, 330) + "ms";
-      io.observe(e);
-    });
-  }
-</script>

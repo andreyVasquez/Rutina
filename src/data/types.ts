@@ -15,6 +15,18 @@ export interface AltRef {
   note?: string;
 }
 
+/** Grupo muscular principal: sirve para contar las series semanales (ver tests/). */
+export type Grupo =
+  | "pecho"
+  | "espalda"
+  | "hombro"
+  | "hombro posterior"
+  | "bíceps"
+  | "tríceps"
+  | "cuádriceps"
+  | "femoral"
+  | "core";
+
 export interface Exercise {
   /** Par de fotos del ejercicio (posición inicial / final), en /public/exercises. */
   images?: [string, string];
@@ -28,6 +40,13 @@ export interface Exercise {
   watch?: string;
   /** Cómo hacerlo, paso a paso. Abre el popup al tocar la tarjeta. */
   steps?: string[];
+  grupo?: Grupo;
+  /** Segundos de descanso entre series. Muestra el botón del cronómetro. */
+  rest?: number;
+  /** Superserie: "A1" se hace seguido de "A2"; el descanso va en el último. */
+  pair?: string;
+  /** Qué se anota: peso + reps (por defecto), solo reps/segundos, o nada. */
+  registro?: "peso" | "reps" | "no";
   /** Alternativas (ids de altCatalog) si la máquina está ocupada o quieres variar. */
   alternatives?: AltRef[];
 }
@@ -48,6 +67,8 @@ export interface DayData {
   quote?: string;
   /** Los días de descanso usan una grilla compacta (.recov) en vez de .cards. */
   recovery?: boolean;
+  /** Sesión corta que cae en el día de pico y placa (ver src/lib/semana.ts). */
+  express?: boolean;
   /** Calentamiento de la sesión, si el día lo define (se pinta antes de las tarjetas). */
   warmup?: DayBlock;
   /** Enfriamiento de la sesión, si el día lo define (se pinta después de las tarjetas). */

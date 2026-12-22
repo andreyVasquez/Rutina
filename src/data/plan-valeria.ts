@@ -8,6 +8,8 @@
  * hitos de la descarga, fase y semana de hoy— se deriva de aquí.
  */
 
+import { desdeISO, isoLocal } from "../lib/fecha.ts";
+
 /** Día del ascenso (YYYY-MM-DD). */
 export const FECHA_ASCENSO = "2027-02-15";
 /** Lunes en que arranca el plan (Fase 1 · Base). */
@@ -16,11 +18,7 @@ export const FECHA_INICIO = "2026-10-12";
 const DIA = 86_400_000;
 const SEMANA = 7 * DIA;
 
-/** "YYYY-MM-DD" → Date al mediodía UTC (evita saltos por zona horaria). */
-export const fecha = (iso: string): Date => {
-  const [y, m, d] = iso.split("-").map(Number);
-  return new Date(Date.UTC(y, m - 1, d, 12));
-};
+const fecha = desdeISO;
 const sumarDias = (f: Date, n: number): Date => new Date(f.getTime() + n * DIA);
 
 /** "12 de oct" */
@@ -184,8 +182,4 @@ export function estadoDe(hoy: Date, lista: Fase[] = fases): Hoy {
 }
 
 /** Hoy, en la zona horaria del dispositivo, normalizado al mediodía UTC. */
-export function hoyLocal(): Date {
-  const h = new Date();
-  const p = (n: number) => String(n).padStart(2, "0");
-  return fecha(`${h.getFullYear()}-${p(h.getMonth() + 1)}-${p(h.getDate())}`);
-}
+export const hoyLocal = (): Date => fecha(isoLocal());

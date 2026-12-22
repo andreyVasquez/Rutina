@@ -1,18 +1,22 @@
-import type { AltDetail, DayData, Exercise } from "./types";
-
-const img = (id: string): [string, string] => [
-  `/exercises/${id}_0.jpg`,
-  `/exercises/${id}_1.jpg`,
-];
+import type { AltDetail, DayData } from "./types";
+import { img } from "./fotos.ts";
 
 /**
- * Rutina de Andrey: MMA/boxeo + estética.
- * Lunes, miércoles y viernes gym (máx. 1 h, máquinas Matrix); martes boxeo;
- * jueves MMA; fin de semana pádel o descanso.
- * Por la escoliosis se mantiene: nada de carga pesada sobre la columna
- * (sin sentadilla ni peso muerto con barra, presses sentado con respaldo) y
- * un ejercicio de core en posición neutra cada día de gym.
- * Cada tarjeta abre su paso a paso y sus alternativas (al menos una en máquina).
+ * Rutina de Andrey: físico de peleador (torso en V, pecho, hombros y abdomen).
+ *
+ * Reglas del plan (tests/rutina-andrey.test.ts las comprueba):
+ * - Lunes y miércoles son dos sesiones de cuerpo completo que bastan solas:
+ *   el viernes tiene pico y placa y a veces no hay gym.
+ * - El viernes es una express de 35 min: abre a las 5:00 y hay que salir 5:45.
+ *   Si el pico y placa cambia de día, la app la mueve (src/lib/semana.ts).
+ * - Martes boxeo y jueves MMA ya ponen el cardio y el trabajo funcional
+ *   (30 min funcional + 30 min técnica): el gym no los repite, y la pierna va
+ *   repartida en dos días para no llegar molido a las clases.
+ * - Columna: nada de carga pesada encima (sin sentadilla ni peso muerto con
+ *   barra, presses sentado con respaldo) y core en posición neutra. No cambiar
+ *   sin el visto bueno del ortopedista.
+ * - Cada ejercicio tiene al menos una alternativa en máquina o polea.
+ * - Apple Watch: máximo un cambio de entrenamiento por sesión (`watch`).
  */
 export const altCatalog: Record<string, AltDetail> = {
   /* ---- Calentamiento / cardio ---- */
@@ -37,13 +41,6 @@ export const altCatalog: Record<string, AltDetail> = {
     desc: "Sube el pulso rápido sin impacto.",
     steps: ["Pisa el escalón completo.", "Ritmo constante, sin colgarte de las manijas."],
   },
-  "sprints-cortos-bici": {
-    title: "Sprints cortos en bici de aire",
-    reps: "6 × 6 s",
-    images: img("Bicycling_Stationary"),
-    desc: "Potencia de piernas sin impacto.",
-    steps: ["<b>6 s a todo</b> con brazos y piernas.", "60 s suave y repite 6 veces."],
-  },
 
   /* ---- Pierna ---- */
   "prensa": {
@@ -64,26 +61,16 @@ export const altCatalog: Record<string, AltDetail> = {
     desc: "Cuádriceps en máquina, un lado a la vez.",
     steps: ["Rodillo sobre el tobillo.", "Extiende y aprieta 1 s arriba.", "Baja en 2 s; cambia de pierna."],
   },
-  "bulgara-sin-peso": {
-    title: "Sentadilla búlgara sin peso",
-    reps: "3 × 10 / pierna",
-    images: img("Split_Squats"),
-    desc: "Primero el equilibrio, después las mancuernas.",
-    steps: ["Pie de atrás sobre el banco.", "Baja lento con el torso recto.", "Sube con el talón de adelante."],
-  },
-  "glute-ham-maquina": {
-    title: "Glute-ham en máquina (GHD)",
-    reps: "3 × 6",
-    images: img("Glute_Ham_Raise"),
-    desc: "La máquina hecha para el nórdico.",
-    steps: ["Rodillas detrás del cojín, talones trabados.", "Baja recto frenando con el femoral.", "Jala con los talones para volver."],
-  },
-  "femoral-sentado": {
-    title: "Femoral sentado en máquina",
-    reps: "3 × 8–10",
-    images: img("Seated_Leg_Curl"),
-    desc: "El femoral en máquina, pesado.",
-    steps: ["Rodilla alineada con el eje.", "Flexiona hasta el final.", "Vuelve en 3 s sin rebote."],
+  "bulgara": {
+    title: "Sentadilla búlgara",
+    reps: "2 × 8–10 / pierna",
+    images: img("Split_Squat_with_Dumbbells"),
+    desc: "Mancuernas moderadas. Deja más agujetas: mejor si al día siguiente no hay clase.",
+    steps: [
+      "Pie de atrás sobre un banco, mancuernas a los lados.",
+      "Baja hasta casi tocar el piso con la rodilla de atrás.",
+      "Sube con el talón de adelante.",
+    ],
   },
   "femoral-acostado": {
     title: "Femoral acostado en máquina",
@@ -152,6 +139,13 @@ export const altCatalog: Record<string, AltDetail> = {
     desc: "Banco plano, más rango que la máquina.",
     steps: ["Mancuernas a los lados del pecho.", "Empuja explosivo sin chocarlas.", "Baja en 2–3 s."],
   },
+  "press-inclinado-mancuernas": {
+    title: "Press inclinado con mancuernas",
+    reps: "4 × 8–10",
+    images: img("Incline_Dumbbell_Press"),
+    desc: "Banco a 30°, espalda apoyada.",
+    steps: ["Mancuernas a los lados del pecho alto.", "Empuja arriba sin chocarlas.", "Baja en 2–3 s hasta estirar."],
+  },
   "press-inclinado-barra": {
     title: "Press inclinado con barra",
     reps: "3 × 8–10",
@@ -201,13 +195,6 @@ export const altCatalog: Record<string, AltDetail> = {
     desc: "Tensión pareja de abajo hasta arriba.",
     steps: ["Polea baja, maneral en la mano contraria.", "Sube hasta la horizontal.", "Baja en 2 s; cambia de brazo."],
   },
-  "laterales-mancuernas": {
-    title: "Elevación lateral con mancuernas",
-    reps: "4 × 12–15",
-    images: img("Side_Lateral_Raise"),
-    desc: "Mancuernas livianas, técnica limpia.",
-    steps: ["Codos apenas flexionados.", "Sube hasta la horizontal sin impulso.", "Baja en 2 s."],
-  },
 
   /* ---- Brazo ---- */
   "maquina-triceps": {
@@ -217,19 +204,19 @@ export const altCatalog: Record<string, AltDetail> = {
     desc: "Tríceps guiado.",
     steps: ["Codos alineados con el eje.", "Extiende y aprieta 1 s.", "Regresa lento."],
   },
-  "press-frances-z": {
-    title: "Press francés con barra Z",
-    reps: "3 × 10–12",
-    images: img("EZ-Bar_Skullcrusher"),
-    desc: "Tríceps con estiramiento completo, acostado.",
-    steps: ["Codos al techo.", "Extiende solo el codo.", "Baja en 2 s sin abrir los codos."],
-  },
   "fondos-banco": {
     title: "Fondos en banco",
     reps: "3 × 10–15",
     images: img("Bench_Dips"),
     desc: "Tríceps sin equipo.",
     steps: ["Manos al borde del banco.", "Baja hasta 90° de codo.", "Empuja arriba."],
+  },
+  "triceps-polea": {
+    title: "Tríceps en polea",
+    reps: "3 × 12–15",
+    images: img("Triceps_Pushdown_-_Rope_Attachment"),
+    desc: "Con cuerda, codos pegados.",
+    steps: ["Codos quietos a los lados.", "Abre la cuerda abajo y aprieta 1 s.", "Sube lento."],
   },
   "curl-scott": {
     title: "Curl en máquina Scott",
@@ -245,6 +232,13 @@ export const altCatalog: Record<string, AltDetail> = {
     desc: "Antebrazo y bíceps a la vez.",
     steps: ["Palmas enfrentadas.", "Sube sin balancear.", "Baja en 2 s."],
   },
+  "curl-polea": {
+    title: "Curl en polea",
+    reps: "3 × 12–15",
+    images: img("Standing_Biceps_Cable_Curl"),
+    desc: "Tensión pareja en todo el recorrido.",
+    steps: ["Polea abajo, codos pegados.", "Sube sin echar la espalda atrás.", "Baja en 2 s."],
+  },
   "curl-barra-z": {
     title: "Curl con barra Z",
     reps: "3 × 10–12",
@@ -252,15 +246,22 @@ export const altCatalog: Record<string, AltDetail> = {
     desc: "Bíceps completo, muñecas cómodas.",
     steps: ["Codos pegados.", "Sube sin echar la espalda atrás.", "Baja en 2 s."],
   },
-  "curl-maquina": {
-    title: "Curl de bíceps en máquina",
-    reps: "3 × 10–12",
-    images: img("Machine_Bicep_Curl"),
-    desc: "Brazos apoyados, placa seleccionada.",
-    steps: ["Axilas sobre el cojín.", "Sube hasta la contracción máxima.", "Baja lento."],
-  },
 
   /* ---- Core (columna neutra) ---- */
+  "plancha": {
+    title: "Plancha frontal",
+    reps: "3 × 30–45 s",
+    images: img("Plank"),
+    desc: "Si todavía no controlas la rueda.",
+    steps: ["Codos bajo los hombros.", "Glúteo y abdomen apretados, cadera ni alta ni hundida.", "Corta la serie cuando la cadera caiga."],
+  },
+  "dead-bug": {
+    title: "Dead bug",
+    reps: "3 × 8 / lado",
+    images: img("Dead_Bug"),
+    desc: "Abdomen fuerte con la espalda apoyada en el piso.",
+    steps: ["Lumbar pegada al piso todo el tiempo.", "Estira brazo y pierna contrarios soltando el aire.", "Vuelve lento y cambia."],
+  },
   "plancha-lateral-rodillas": {
     title: "Plancha lateral con rodillas",
     reps: "3 × 30 s / lado",
@@ -286,124 +287,131 @@ export const altCatalog: Record<string, AltDetail> = {
 
 const fuerza = "Fuerza tradicional";
 
-/* Core de cierre en los tres días de gym. */
-const planchaLateral: Exercise = {
-  images: img("Side_Bridge"),
-  title: "Plancha lateral",
-  reps: "3 × 30 s / lado",
-  desc: "Core para la columna y para aguantar golpes al cuerpo.",
-  watch: "Core",
-  steps: [
-    "Antebrazo al piso, codo bajo el hombro, piernas estiradas.",
-    "Cadera arriba en línea recta de pies a cabeza.",
-    "Mismo tiempo en los dos lados.",
-  ],
-  alternatives: [
-    { id: "plancha-lateral-rodillas", note: "si molesta la zona lumbar." },
-    { id: "pallof-rodilla", note: "en polea, si no hay colchoneta." },
-  ],
-};
-
 export const days: DayData[] = [
   {
     id: "dia1",
     num: "01",
-    kicker: "Lunes · gym · ~55 min",
-    title: "Piernas de Peleador",
+    kicker: "Lunes · gym · 55 min",
+    title: "Completo A: pecho primero",
     exercises: [
       {
         images: img("Rope_Jumping"),
         title: "Calentamiento",
-        reps: "8 min",
-        desc: "5 min de cuerda + 3 min de movilidad de cadera.",
+        reps: "6 min",
+        desc: "4 min de cuerda, movilidad y una serie liviana de press.",
         watch: "Saltar la cuerda",
+        registro: "no",
         steps: [
-          "Salta bajo, en la punta de los pies: 2 min suave, 3 min con ritmo.",
-          "Gato-camello ×10, puente de glúteo ×10, círculos de cadera ×10 por lado.",
+          "Cuerda: salta bajo, en la punta de los pies. 2 min suave, 2 min con ritmo.",
+          "Gato-camello ×10 y círculos de cadera ×10 por lado.",
+          "Una serie de 12 en el press inclinado con la mitad del peso.",
+        ],
+        alternatives: [{ id: "eliptica-suave" }, { id: "bici-suave" }],
+      },
+      {
+        images: img("Leverage_Incline_Chest_Press"),
+        title: "Press inclinado en máquina",
+        reps: "4 × 6–10",
+        desc: "Pecho alto primero, con toda la energía. Deja 1–2 reps en reserva.",
+        watch: fuerza,
+        grupo: "pecho",
+        rest: 120,
+        steps: [
+          "Asiento con las manijas a la altura de la clavícula, espalda pegada.",
+          "Empuja explosivo, como un golpe, sin bloquear los codos.",
+          "Baja en 2–3 s hasta sentir el estiramiento.",
         ],
         alternatives: [
-          { id: "eliptica-suave" },
-          { id: "bici-suave" },
+          { id: "press-inclinado-mancuernas" },
+          { id: "press-inclinado-barra" },
+          { id: "aperturas-polea" },
         ],
       },
       {
         images: img("Leg_Press"),
-        title: "Contraste: prensa pesada + sprint en bici",
-        reps: "4 rondas",
-        desc: "5 reps pesadas de prensa y, sin descanso, 6 s de sprint en la bici de aire.",
-        watch: "Fuerza funcional",
-        steps: [
-          "Prensa: 5 reps pesadas, hasta 90° de rodilla, cadera pegada al respaldo.",
-          "Bici de aire: <b>6 s a todo</b>.",
-          "2 min de descanso. 4 rondas.",
-        ],
-        alternatives: [
-          { id: "sprints-cortos-bici", note: "solo los sprints." },
-          { id: "prensa", note: "solo la prensa." },
-        ],
-      },
-      {
-        images: img("Leg_Press"),
-        title: "Prensa a una pierna",
-        reps: "3 × 6–8 / pierna",
-        desc: "Pesada, empezando por la pierna más débil.",
+        title: "Prensa",
+        reps: "4 × 8–10",
+        desc: "Pesada, sin llegar al fallo: mañana hay boxeo.",
         watch: fuerza,
+        grupo: "cuádriceps",
+        rest: 120,
         steps: [
-          "Un pie al centro de la plataforma.",
-          "Baja en 3 s hasta 90° de rodilla.",
-          "Empuja explosivo; mismas reps con la otra pierna.",
+          "Pies al ancho de hombros en el centro de la plataforma.",
+          "Baja hasta 90° de rodilla con la cadera pegada al respaldo.",
+          "Empuja explosivo sin bloquear las rodillas.",
         ],
-        alternatives: [
-          { id: "prensa" },
-          { id: "extension-una-pierna" },
-        ],
+        alternatives: [{ id: "extension-una-pierna" }, { id: "bulgara" }],
       },
       {
-        images: img("Split_Squat_with_Dumbbells"),
-        title: "Sentadilla búlgara",
-        reps: "3 × 8 / pierna",
-        desc: "Mancuernas moderadas, torso recto.",
+        images: img("Wide-Grip_Lat_Pulldown"),
+        title: "Jalón al pecho",
+        reps: "4 × 8–10",
+        desc: "Espalda ancha: la V empieza aquí.",
         watch: fuerza,
+        grupo: "espalda",
+        pair: "A1",
         steps: [
-          "Pie de atrás sobre un banco, mancuernas a los lados.",
-          "Baja hasta casi tocar el piso con la rodilla de atrás.",
-          "Sube con el talón de adelante. 90 s entre series.",
+          "Deja las mancuernas de la elevación lateral al lado.",
+          "Agarre un poco más ancho que los hombros; jala a la clavícula, codos al piso.",
+          "Sube controlado hasta estirar.",
         ],
-        alternatives: [
-          { id: "extension-una-pierna" },
-          { id: "bulgara-sin-peso" },
-        ],
+        alternatives: [{ id: "dominada-asistida" }, { id: "jalon-unilateral" }, { id: "jalon-cerrado" }],
       },
       {
-        images: img("Natural_Glute_Ham_Raise"),
-        title: "Curl nórdico asistido",
-        reps: "3 × 5",
-        desc: "Baja lo más lento que puedas frenando con el femoral.",
-        watch: "Fuerza funcional",
-        steps: [
-          "De rodillas, talones trabados bajo el rodillo de la máquina de femoral.",
-          "Cuerpo recto: déjate caer lento frenando con el femoral.",
-          "Recíbete con las manos y empújate arriba.",
-        ],
-        alternatives: [
-          { id: "glute-ham-maquina" },
-          { id: "femoral-sentado" },
-          { id: "femoral-acostado" },
-        ],
-      },
-      {
-        images: img("Leg_Extensions"),
-        title: "Extensión de cuádriceps",
-        reps: "3 × 12–15",
-        desc: "Para la estética: cuádriceps marcado, al fallo en la última serie.",
+        images: img("Side_Lateral_Raise"),
+        title: "Elevación lateral con mancuernas",
+        reps: "4 × 12–20",
+        desc: "Hombro ancho, cintura más angosta a la vista. Al fallo en la última.",
         watch: fuerza,
-        steps: ["Rodillo sobre los tobillos.", "Extiende y aprieta 1 s arriba.", "Baja en 2 s."],
+        grupo: "hombro",
+        pair: "A2",
+        rest: 75,
+        steps: ["Codos apenas flexionados.", "Sube hasta la horizontal sin impulso ni encoger el cuello.", "Baja en 2 s."],
+        alternatives: [{ id: "laterales-maquina" }, { id: "laterales-polea" }],
+      },
+      {
+        images: img("Triceps_Pushdown_-_Rope_Attachment"),
+        title: "Tríceps en polea",
+        reps: "3 × 10–15",
+        desc: "Con cuerda. Misma torre que el martillo.",
+        watch: fuerza,
+        grupo: "tríceps",
+        pair: "B1",
+        steps: ["Codos pegados.", "Abre la cuerda abajo y aprieta 1 s.", "Baja la polea y pasa directo al martillo."],
+        alternatives: [{ id: "maquina-triceps" }, { id: "fondos-banco" }],
+      },
+      {
+        images: img("Cable_Hammer_Curls_-_Rope_Attachment"),
+        title: "Curl martillo en polea",
+        reps: "3 × 10–15",
+        desc: "Bíceps y antebrazo: también es agarre para el MMA.",
+        watch: fuerza,
+        grupo: "bíceps",
+        pair: "B2",
+        rest: 60,
+        steps: ["Misma cuerda en la polea baja.", "Pulgares arriba, codos quietos.", "Baja en 2 s."],
+        alternatives: [{ id: "curl-scott" }, { id: "curl-martillo-mancuernas" }],
+      },
+      {
+        images: img("Ab_Roller"),
+        title: "Rueda abdominal",
+        reps: "3 × 6–12",
+        desc: "Abdomen pesado con la columna neutra. Llega solo hasta donde la espalda no se hunda.",
+        watch: fuerza,
+        grupo: "core",
+        rest: 60,
+        registro: "reps",
+        steps: [
+          "De rodillas sobre colchoneta, glúteo y abdomen apretados.",
+          "Rueda al frente sin que la lumbar se arquee; ahí termina tu recorrido.",
+          "Vuelve jalando con el abdomen. Progresa alargando el recorrido.",
+        ],
         alternatives: [
-          { id: "extension-una-pierna" },
-          { id: "prensa" },
+          { id: "pallof-rodilla", note: "en polea." },
+          { id: "plancha", note: "si la rueda molesta la lumbar." },
+          { id: "dead-bug" },
         ],
       },
-      { ...planchaLateral },
     ],
   },
   {
@@ -416,8 +424,8 @@ export const days: DayData[] = [
       {
         icon: "i-bag",
         title: "Clase de boxeo",
-        reps: "Clase",
-        desc: "Vendas, guantes y agua con electrolitos.",
+        reps: "60 min",
+        desc: "30 min funcional + 30 min técnica: este es tu cardio. Vendas, guantes y agua.",
         watch: "Boxeo",
       },
     ],
@@ -425,114 +433,149 @@ export const days: DayData[] = [
   {
     id: "dia3",
     num: "03",
-    kicker: "Miércoles · gym · ~55 min",
-    title: "Espalda, Hombros y Bíceps",
+    kicker: "Miércoles · gym · 58 min",
+    title: "Completo B: espalda primero",
     exercises: [
       {
         images: img("Elliptical_Trainer"),
         title: "Calentamiento",
-        reps: "8 min",
-        desc: "5 min de elíptica + banda para hombro.",
+        reps: "6 min",
+        desc: "4 min de elíptica + banda para hombro.",
         watch: "Elíptica",
+        registro: "no",
         steps: [
-          "5 min de elíptica moviendo los brazos.",
+          "4 min de elíptica moviendo los brazos.",
           "Banda: 15 separaciones al frente + 15 rotaciones externas por lado.",
         ],
-        alternatives: [
-          { id: "bici-suave" },
-          { id: "escaladora" },
-        ],
-      },
-      {
-        images: img("Wide-Grip_Lat_Pulldown"),
-        title: "Jalón al pecho",
-        reps: "4 × 8–10",
-        desc: "Espalda ancha: la V empieza aquí.",
-        watch: fuerza,
-        steps: [
-          "Agarre un poco más ancho que los hombros.",
-          "Jala a la clavícula con los codos hacia el piso.",
-          "Sube controlado hasta estirar.",
-        ],
-        alternatives: [
-          { id: "dominada-asistida" },
-          { id: "jalon-unilateral" },
-          { id: "jalon-cerrado" },
-        ],
+        alternatives: [{ id: "bici-suave" }, { id: "escaladora" }],
       },
       {
         images: img("Leverage_Iso_Row"),
         title: "Remo a un brazo con pecho apoyado",
-        reps: "3 × 10 / brazo",
-        desc: "Espalda densa sin cargar la lumbar.",
+        reps: "3 × 8–12 / brazo",
+        desc: "Espalda gruesa sin cargar la lumbar. Empieza por el lado débil.",
         watch: fuerza,
+        grupo: "espalda",
+        rest: 60,
         steps: [
           "Pecho firme contra la almohadilla.",
           "Jala con un brazo sin girar el torso; aprieta 1 s.",
           "Mismas reps con el otro brazo.",
         ],
-        alternatives: [
-          { id: "remo-sentado-polea" },
-          { id: "remo-mancuerna" },
+        alternatives: [{ id: "remo-sentado-polea" }, { id: "remo-mancuerna" }],
+      },
+      {
+        images: img("Leverage_Chest_Press"),
+        title: "Press de pecho en máquina",
+        reps: "3 × 8–12",
+        desc: "Segundo día de pecho. Empuja explosivo, baja en 2–3 s.",
+        watch: fuerza,
+        grupo: "pecho",
+        rest: 90,
+        steps: [
+          "Manijas a la mitad del pecho, espalda pegada.",
+          "Empuja explosivo sin bloquear los codos.",
+          "Vuelve en 2–3 s.",
         ],
+        alternatives: [{ id: "press-mancuernas" }, { id: "peck-fly" }],
+      },
+      {
+        images: img("Seated_Leg_Curl"),
+        title: "Femoral sentado",
+        reps: "3 × 10–12",
+        desc: "Femoral fuerte: protege la rodilla en patadas y derribos.",
+        watch: fuerza,
+        grupo: "femoral",
+        rest: 75,
+        steps: ["Rodilla alineada con el eje de la máquina.", "Flexiona hasta el final.", "Vuelve en 3 s sin rebote."],
+        alternatives: [{ id: "femoral-acostado" }],
+      },
+      {
+        images: img("Leg_Press"),
+        title: "Prensa a una pierna",
+        reps: "2 × 8–12 / pierna",
+        desc: "Solo 2 series: mañana hay MMA. Empieza por la pierna más débil.",
+        watch: fuerza,
+        grupo: "cuádriceps",
+        rest: 75,
+        steps: [
+          "Un pie al centro de la plataforma.",
+          "Baja en 3 s hasta 90° de rodilla.",
+          "Empuja explosivo; mismas reps con la otra pierna.",
+        ],
+        alternatives: [{ id: "prensa" }, { id: "extension-una-pierna" }, { id: "bulgara" }],
       },
       {
         images: img("Cable_Seated_Lateral_Raise"),
         title: "Elevación lateral en polea",
-        reps: "4 × 12–15",
-        desc: "Hombros anchos: la guardia se ve más grande.",
+        reps: "3 × 12–20",
+        desc: "Hombro medio con tensión de abajo hasta arriba.",
         watch: fuerza,
+        grupo: "hombro",
+        pair: "A1",
         steps: [
           "Polea baja al costado, maneral en la mano contraria.",
           "Sube hasta la horizontal sin encoger el hombro.",
           "Baja en 2 s; mismas reps por brazo.",
         ],
-        alternatives: [
-          { id: "laterales-maquina" },
-          { id: "laterales-mancuernas" },
-        ],
+        alternatives: [{ id: "laterales-maquina" }],
       },
       {
         images: img("Face_Pull"),
         title: "Face pull en polea",
-        reps: "3 × 15",
-        desc: "Hombro posterior y postura.",
-        watch: "Fuerza funcional",
+        reps: "3 × 15–20",
+        desc: "Hombro posterior y postura: equilibra tanto golpe al frente.",
+        watch: fuerza,
+        grupo: "hombro posterior",
+        pair: "A2",
+        rest: 60,
         steps: [
           "Cuerda a la altura de la cara.",
           "Jala a la frente abriendo la cuerda, codos altos.",
           "Aprieta 1 s atrás y regresa lento.",
         ],
-        alternatives: [
-          { id: "reverse-peck" },
-          { id: "facepull-banda" },
-        ],
+        alternatives: [{ id: "reverse-peck" }, { id: "facepull-banda" }],
       },
       {
-        images: img("Machine_Bicep_Curl"),
-        title: "Curl de bíceps en máquina",
-        reps: "3 × 10–12",
-        desc: "Bíceps al fallo en la última serie.",
+        images: img("Dip_Machine"),
+        title: "Tríceps press en máquina",
+        reps: "2 × 8–12",
+        desc: "Al fallo en la última.",
         watch: fuerza,
-        steps: ["Axilas sobre el cojín, brazos apoyados.", "Sube hasta la contracción máxima.", "Baja lento."],
-        alternatives: [
-          { id: "curl-barra-z" },
-          { id: "curl-scott" },
-        ],
+        grupo: "tríceps",
+        pair: "B1",
+        steps: ["Manijas a la altura del pecho bajo.", "Empuja y aprieta 1 s.", "Pasa directo al Scott."],
+        alternatives: [{ id: "maquina-triceps" }, { id: "triceps-polea" }],
       },
       {
-        images: img("Pallof_Press"),
-        title: "Pallof press en polea",
-        reps: "3 × 10 / lado",
-        desc: "Core anti-rotación: la guardia no se tuerce.",
-        watch: "Core",
+        images: img("Machine_Preacher_Curls"),
+        title: "Curl en máquina Scott",
+        reps: "2 × 8–12",
+        desc: "Brazo apoyado, sin trampa. Al fallo en la última.",
+        watch: fuerza,
+        grupo: "bíceps",
+        pair: "B2",
+        rest: 60,
+        steps: ["Axilas al borde del cojín.", "Sube sin despegar los codos.", "Baja lento sin rebote."],
+        alternatives: [{ id: "curl-polea" }, { id: "curl-barra-z" }],
+      },
+      {
+        images: img("Side_Bridge"),
+        title: "Plancha lateral",
+        reps: "2 × 30–45 s / lado",
+        desc: "Core para la columna y para aguantar golpes al cuerpo.",
+        watch: fuerza,
+        grupo: "core",
+        rest: 45,
+        registro: "reps",
         steps: [
-          "Polea a la altura del pecho, de lado a la torre.",
-          "Extiende los brazos sin girar el torso; 2 s.",
-          "Vuelve al pecho; cambia de lado.",
+          "Antebrazo al piso, codo bajo el hombro, piernas estiradas.",
+          "Cadera arriba en línea recta de pies a cabeza.",
+          "Mismo tiempo en los dos lados.",
         ],
         alternatives: [
-          { id: "pallof-rodilla" },
+          { id: "pallof-rodilla", note: "en polea, si no hay colchoneta." },
+          { id: "plancha-lateral-rodillas", note: "si molesta la zona lumbar." },
           { id: "bird-dog" },
         ],
       },
@@ -548,8 +591,8 @@ export const days: DayData[] = [
       {
         icon: "i-bag",
         title: "Clase de MMA",
-        reps: "Clase",
-        desc: "Vendas, guantes, protector bucal y agua con electrolitos.",
+        reps: "60 min",
+        desc: "30 min funcional + 30 min técnica. Vendas, guantes, protector bucal y agua.",
         watch: "Artes marciales",
       },
     ],
@@ -557,133 +600,99 @@ export const days: DayData[] = [
   {
     id: "dia5",
     num: "05",
-    kicker: "Viernes · gym · ~55 min",
-    title: "Pecho, Hombros y Brazos",
+    kicker: "Viernes · gym · 35 min · opcional",
+    title: "Express: hombros y brazos",
+    express: true,
     exercises: [
       {
-        images: img("Rope_Jumping"),
+        images: img("Leverage_Shoulder_Press"),
         title: "Calentamiento",
-        reps: "8 min",
-        desc: "5 min de cuerda + banda para hombro.",
-        watch: "Saltar la cuerda",
+        reps: "3 min",
+        desc: "Llega cambiado. Banda y directo a la primera máquina.",
+        watch: fuerza,
+        registro: "no",
         steps: [
-          "5 min de cuerda: 2 suaves y 3 con ritmo.",
           "Banda: 15 separaciones al frente + 15 rotaciones externas por lado.",
-          "Una serie liviana de press de pecho.",
+          "Una serie de 15 en el press de hombro con la mitad del peso.",
         ],
-        alternatives: [
-          { id: "eliptica-suave" },
-          { id: "bici-suave" },
-        ],
-      },
-      {
-        images: img("Leverage_Chest_Press"),
-        title: "Press de pecho en máquina",
-        reps: "4 × 8–10",
-        desc: "Empuja explosivo como un golpe, baja en 2–3 s.",
-        watch: fuerza,
-        steps: [
-          "Manijas a la mitad del pecho, espalda pegada.",
-          "Empuja explosivo sin bloquear los codos.",
-          "Vuelve en 2–3 s.",
-        ],
-        alternatives: [
-          { id: "press-mancuernas" },
-          { id: "peck-fly" },
-        ],
-      },
-      {
-        images: img("Leverage_Incline_Chest_Press"),
-        title: "Press inclinado en máquina",
-        reps: "3 × 10",
-        desc: "Pecho alto: el que se ve con camiseta.",
-        watch: fuerza,
-        steps: ["Asiento con las manijas a la altura de la clavícula.", "Empuja arriba y al frente.", "Baja en 2 s."],
-        alternatives: [
-          { id: "press-inclinado-barra" },
-          { id: "aperturas-polea" },
-        ],
+        alternatives: [{ id: "eliptica-suave", note: "solo si vas sin afán." }],
       },
       {
         images: img("Leverage_Shoulder_Press"),
         title: "Press de hombro en máquina",
-        reps: "3 × 8–10",
-        desc: "Sentado y con respaldo.",
+        reps: "3 × 8–12",
+        desc: "Sentado y con respaldo. Si vas tarde, haz solo A y B.",
         watch: fuerza,
+        grupo: "hombro",
+        pair: "A1",
         steps: ["Manijas a la altura de las orejas.", "Empuja sin arquear la lumbar.", "Baja en 2 s."],
-        alternatives: [
-          { id: "press-hombro-smith" },
-          { id: "press-hombro-mancuernas" },
-        ],
+        alternatives: [{ id: "press-hombro-smith" }, { id: "press-hombro-mancuernas" }],
+      },
+      {
+        images: img("Seated_Cable_Rows"),
+        title: "Remo sentado en polea",
+        reps: "3 × 10–12",
+        desc: "Torso quieto, codos atrás.",
+        watch: fuerza,
+        grupo: "espalda",
+        pair: "A2",
+        rest: 75,
+        steps: ["Pecho firme, torso vertical.", "Codos atrás hasta el abdomen.", "Aprieta 1 s y regresa."],
+        alternatives: [{ id: "jalon-cerrado" }, { id: "remo-mancuerna" }],
+      },
+      {
+        images: img("Butterfly"),
+        title: "Aperturas en peck fly",
+        reps: "3 × 12–15",
+        desc: "Pecho aislado, sin cansar el tríceps.",
+        watch: fuerza,
+        grupo: "pecho",
+        pair: "B1",
+        steps: ["Manijas a la altura del pecho.", "Junta al frente con codos suaves.", "Aprieta 1 s y abre lento."],
+        alternatives: [{ id: "aperturas-polea" }, { id: "press-mancuernas" }],
       },
       {
         icon: "i-lateral",
         title: "Elevación lateral en máquina",
-        reps: "3 × 12–15",
-        desc: "Segundo día de hombro medio de la semana.",
+        reps: "3 × 12–20",
+        desc: "Al fallo en la última.",
         watch: fuerza,
+        grupo: "hombro",
+        pair: "B2",
+        rest: 60,
         steps: ["Hombros alineados con el eje.", "Sube hasta la horizontal sin encoger.", "Baja en 2 s."],
-        alternatives: [
-          { id: "laterales-mancuernas" },
-          { id: "laterales-polea", note: "un brazo a la vez." },
-        ],
+        alternatives: [{ id: "laterales-polea", note: "un brazo a la vez." }],
       },
       {
-        images: img("Triceps_Pushdown_-_Rope_Attachment"),
-        title: "Tríceps en polea",
+        images: img("Cable_Rope_Overhead_Triceps_Extension"),
+        title: "Tríceps sobre la cabeza en polea",
         reps: "3 × 12–15",
-        desc: "Superserie con el curl martillo.",
+        desc: "La parte larga del tríceps, la que da volumen al brazo.",
         watch: fuerza,
-        steps: ["Codos pegados.", "Abre la cuerda abajo y aprieta 1 s.", "Pasa directo al curl martillo."],
-        alternatives: [
-          { id: "maquina-triceps" },
-          { id: "press-frances-z" },
-        ],
+        grupo: "tríceps",
+        pair: "C1",
+        steps: ["De espaldas a la polea, un pie adelante.", "Codos al frente y quietos; extiende.", "Vuelve hasta estirar atrás."],
+        alternatives: [{ id: "maquina-triceps" }, { id: "triceps-polea" }],
       },
       {
-        images: img("Cable_Hammer_Curls_-_Rope_Attachment"),
-        title: "Curl martillo en polea",
-        reps: "3 × 10–12",
-        desc: "Antebrazo y bíceps para el agarre. Luego 60 s de descanso.",
+        images: img("Standing_Biceps_Cable_Curl"),
+        title: "Curl en polea",
+        reps: "3 × 12–15",
+        desc: "Misma torre. Al fallo en la última y a la casa.",
         watch: fuerza,
-        steps: ["Misma cuerda en la polea baja.", "Pulgares arriba, codos quietos.", "Baja en 2 s."],
-        alternatives: [
-          { id: "curl-maquina" },
-          { id: "curl-martillo-mancuernas" },
-        ],
+        grupo: "bíceps",
+        pair: "C2",
+        rest: 60,
+        steps: ["Polea abajo, codos pegados.", "Sube sin echar la espalda atrás.", "Baja en 2 s."],
+        alternatives: [{ id: "curl-scott" }, { id: "curl-barra-z" }],
       },
-      {
-        images: img("Dip_Machine"),
-        title: "Tríceps press en máquina",
-        reps: "3 × 10–12",
-        desc: "Superserie con el curl Scott.",
-        watch: fuerza,
-        steps: ["Manijas a la altura del pecho bajo.", "Empuja y aprieta 1 s.", "Pasa directo al Scott."],
-        alternatives: [
-          { id: "maquina-triceps" },
-          { id: "fondos-banco" },
-        ],
-      },
-      {
-        images: img("Machine_Preacher_Curls"),
-        title: "Curl en máquina Scott",
-        reps: "3 × 10–12",
-        desc: "Brazo apoyado, sin trampa. Luego 60 s de descanso.",
-        watch: fuerza,
-        steps: ["Axilas al borde del cojín.", "Sube sin despegar los codos.", "Baja lento sin rebote."],
-        alternatives: [
-          { id: "curl-maquina" },
-          { id: "curl-barra-z" },
-        ],
-      },
-      { ...planchaLateral },
     ],
   },
   {
     id: "dia6",
     num: "06",
     kicker: "Sábado y domingo",
-    title: "Pádel o Descanso",
+    title: "Pádel o descanso",
     recovery: true,
     exercises: [
       {

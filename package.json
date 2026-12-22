@@ -7,10 +7,16 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
+    "check": "astro check",
+    "test": "node --test \"tests/*.test.ts\"",
     "astro": "astro",
-    "gen:icons": "node scripts/gen-icons.mjs"
+    "gen:icons": "node scripts/gen-icons.mjs",
+    "fotos": "node scripts/optimizar-fotos.mjs"
   },
   "dependencies": {
+    "@fontsource/anton": "^5.3.1",
+    "@fontsource/barlow": "^5.3.1",
+    "@fontsource/barlow-condensed": "^5.3.1",
     "astro": "^5.0.0"
   },
   "pnpm": {
@@ -20,6 +26,9 @@
     ]
   },
   "devDependencies": {
-    "sharp": "^0.35.1"
+    "@astrojs/check": "^0.9.12",
+    "@types/node": "^22.20.8",
+    "sharp": "^0.35.1",
+    "typescript": "^5.9.3"
   }
 }

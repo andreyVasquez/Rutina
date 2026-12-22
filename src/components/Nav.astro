@@ -11,7 +11,7 @@ const other: ProfileId = profile === "andrey" ? "valeria" : "andrey";
 ---
 
 <header class="topnav">
-  <a class="brand" href="#top"><i></i>Rutina</a>
+  <a class="brand" href="#top" aria-label="Rutina: ir arriba"><i></i><span>Rutina</span></a>
   <nav>
     {links.map((l) => <a href={l.href}>{l.label}</a>)}
   </nav>

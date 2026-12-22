@@ -1,13 +1,13 @@
 ---
 /**
  * Popup de ejercicio: al tocar una tarjeta .card.openable se clona su
- * <template class="card-detail"> (gif arriba, paso a paso, alternativas)
- * dentro de este <dialog> nativo. Cada alternativa listada es a su vez
- * clickeable: abre su mini-guía desde el catálogo (templates .alt-detail
- * de abajo) con un botón para volver al ejercicio. Esc, la ✕ o tocar el
- * fondo cierran el popup.
+ * <template class="card-detail"> (fotos, paso a paso, alternativas) dentro de
+ * este <dialog> nativo. Cada alternativa abre su mini-guía desde el catálogo
+ * (templates .alt-detail de abajo) con un botón para volver al ejercicio.
+ * Esc, la ✕ o tocar el fondo cierran el popup.
  */
 import type { AltDetail } from "../data/types";
+import Foto from "./Foto.astro";
 
 interface Props {
   altCatalog: Record<string, AltDetail>;
@@ -24,34 +24,13 @@ const { altCatalog } = Astro.props;
 {
   Object.entries(altCatalog).map(([id, alt]) => (
     <template class="alt-detail" data-alt-id={id}>
-      <div class:list={["pict", "ex-pict", alt.images && "photo"]}>
-        {alt.images ? (
-          <>
-            <img
-              class="frame"
-              src={alt.images[0]}
-              alt={`${alt.title} — posición inicial`}
-              width="850"
-              height="569"
-            />
-            <img
-              class="frame f2"
-              src={alt.images[1]}
-              alt={`${alt.title} — posición final`}
-              width="850"
-              height="569"
-            />
-          </>
-        ) : (
-          <svg class="icon">
-            <use href={`#${alt.icon}`} />
-          </svg>
-        )}
-      </div>
+      <Foto class="ex-pict" title={alt.title} images={alt.images} icon={alt.icon} />
       <div class="ex-info">
-        <button class="ex-back" type="button">← Volver al ejercicio</button>
+        <button class="ex-back" type="button">
+          ← Volver al ejercicio
+        </button>
         <div class="ex-top">
-          <h3>{alt.title}</h3>
+          <h3 tabindex="-1">{alt.title}</h3>
           <span class="reps">{alt.reps}</span>
         </div>
         <p class="ex-desc" set:html={alt.desc} />
@@ -71,7 +50,6 @@ const { altCatalog } = Astro.props;
 
   if (modal && typeof modal.showModal === "function") {
     const body = modal.querySelector(".ex-body")!;
-    const closeBtn = modal.querySelector(".ex-close")!;
     /** Template del ejercicio actualmente abierto (para "volver"). */
     let currentTpl: HTMLTemplateElement | null = null;
 
@@ -79,64 +57,39 @@ const { altCatalog } = Astro.props;
       body.replaceChildren(tpl.content.cloneNode(true));
       if (!modal.open) modal.showModal();
       modal.scrollTop = 0;
-      document.body.style.overflow = "hidden";
+      // El contenido se reemplazó: sin esto el foco queda en un botón que ya no existe.
+      body.querySelector<HTMLElement>("h3")?.focus({ preventScroll: true });
     };
 
-    const showAlt = (id: string) => {
-      const tpl = document.querySelector<HTMLTemplateElement>(
-        `template.alt-detail[data-alt-id="${id}"]`,
-      );
-      if (tpl) show(tpl);
-    };
-
-    document.querySelectorAll<HTMLElement>(".card.openable").forEach((card) => {
+    // Toda la tarjeta abre la guía, menos sus otros botones (registro, descanso, hecho).
+    document.addEventListener("click", (e) => {
+      const t = e.target as HTMLElement;
+      const card = t.closest<HTMLElement>(".card.openable");
+      if (!card || t.closest("button:not(.hint)")) return;
       const tpl = card.querySelector<HTMLTemplateElement>("template.card-detail");
       if (!tpl) return;
-      const open = () => {
-        currentTpl = tpl;
-        show(tpl);
-      };
-      card.addEventListener("click", (e) => {
-        // El botón "Registrar peso" abre su propio modal, no la guía.
-        if ((e.target as HTMLElement).closest(".peso-btn")) return;
-        open();
-      });
-      card.addEventListener("keydown", (e) => {
-        if ((e.target as HTMLElement).closest(".peso-btn")) return;
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          open();
-        }
-      });
+      currentTpl = tpl;
+      show(tpl);
     });
 
-    // Delegación dentro del popup: alternativas y botón de volver.
     body.addEventListener("click", (e) => {
       const t = e.target as HTMLElement;
-      const alt = t.closest<HTMLElement>("[data-alt]");
-      if (alt) {
-        showAlt(alt.dataset.alt!);
-        return;
-      }
-      if (t.closest(".ex-back") && currentTpl) show(currentTpl);
-    });
-    body.addEventListener("keydown", (e) => {
-      if (e.key !== "Enter" && e.key !== " ") return;
-      const alt = (e.target as HTMLElement).closest<HTMLElement>("[data-alt]");
-      if (alt) {
-        e.preventDefault();
-        showAlt(alt.dataset.alt!);
+      const id = t.closest<HTMLElement>("[data-alt]")?.dataset.alt;
+      if (id) {
+        const tpl = document.querySelector<HTMLTemplateElement>(
+          `template.alt-detail[data-alt-id="${id}"]`,
+        );
+        if (tpl) show(tpl);
+      } else if (t.closest(".ex-back") && currentTpl) {
+        show(currentTpl);
       }
     });
 
-    closeBtn.addEventListener("click", () => modal.close());
+    modal.querySelector(".ex-close")!.addEventListener("click", () => modal.close());
     // Clic en el fondo (el target es el propio dialog, no su contenido).
     modal.addEventListener("click", (e) => {
       if (e.target === modal) modal.close();
     });
-    modal.addEventListener("close", () => {
-      body.replaceChildren();
-      document.body.style.overflow = "";
-    });
+    modal.addEventListener("close", () => body.replaceChildren());
   }
 </script>

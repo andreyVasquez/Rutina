@@ -1,0 +1,11 @@
+---
+/** Ventana del día de pico y placa. El conteo en vivo lo pinta Hoy.astro. */
+import { hora, HORARIO, SALIDA } from "../../lib/semana.ts";
+---
+
+<p class="reloj">
+  <span>Abre <b>{hora(HORARIO.abre)}</b></span>
+  <span>Sales <b>{hora(SALIDA)}</b></span>
+  <span>Pico y placa <b>{hora(HORARIO.restriccion)}</b></span>
+  <strong class="reloj-vivo" role="status" hidden></strong>
+</p>

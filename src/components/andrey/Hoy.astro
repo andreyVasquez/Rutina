@@ -1,0 +1,232 @@
+---
+/**
+ * Panel de hoy: la sesión que toca, la semana marcada, creatina y proteína, y
+ * el día de pico y placa. También ordena los días de la página, porque la
+ * sesión express se mueve con el pico y placa (ver src/lib/semana.ts).
+ *
+ * Guarda en localStorage: `hecho` (ejercicios marcados por fecha), `habitos`
+ * (creatina y proteína por fecha) y `ajustes` (día de pico y placa).
+ */
+import { NOMBRE_DIA, PYP_DEFECTO } from "../../lib/semana.ts";
+
+const inicial = ["L", "M", "M", "J", "V", "S", "D"];
+---
+
+<section class="wrap panel-hoy" id="hoy" aria-label="Hoy">
+  <div class="ph-sesion">
+    <div>
+      <p class="ph-dia">Hoy</p>
+      <h2 class="ph-titulo">—</h2>
+      <p class="ph-sub"></p>
+      <p class="ph-watch"></p>
+    </div>
+    <a class="ph-ir" href="#dia1">Empezar</a>
+  </div>
+  <ol class="ph-semana">
+    {inicial.map((l) => <li><span aria-hidden="true">{l}</span><i aria-hidden="true"></i><span class="sr"></span></li>)}
+  </ol>
+  <div class="ph-habitos">
+    <button type="button" data-habito="creatina" aria-pressed="false">Creatina <b>3–5 g</b></button>
+    <button type="button" data-habito="proteina" aria-pressed="false">Proteína <b class="ph-proteina">2 g/kg</b></button>
+  </div>
+  <p class="ph-nota">Las dos, todos los días: también si no entrenas.</p>
+  <label class="ph-pyp">
+    Pico y placa
+    <select>
+      {[1, 2, 3, 4, 5].map((d) => <option value={d} selected={d === PYP_DEFECTO}>{NOMBRE_DIA[d]}</option>)}
+      <option value="">No tengo</option>
+    </select>
+  </label>
+</section>
+
+<script>
+  import { clave, guardar, leer } from "../../lib/almacen.ts";
+  import { metaProteina, type Medida } from "../../lib/cuerpo.ts";
+  import { diaSemana, isoLocal, semanaDe, sumarDias } from "../../lib/fecha.ts";
+  import { avisoSalida, NOMBRE_DIA, ordenSemana, PYP_DEFECTO } from "../../lib/semana.ts";
+
+  type Hecho = Record<string, string[]>;
+  type Habito = "creatina" | "proteina";
+  type Habitos = Record<string, Partial<Record<Habito, boolean>>>;
+  interface Ajustes {
+    pyp: number | null;
+  }
+
+  const K = { hecho: clave("hecho"), habitos: clave("habitos"), ajustes: clave("ajustes") };
+  const panel = document.querySelector<HTMLElement>(".panel-hoy")!;
+  const $ = <T extends HTMLElement>(sel: string) => panel.querySelector<T>(sel)!;
+  const select = $<HTMLSelectElement>(".ph-pyp select");
+  const secciones = [...document.querySelectorAll<HTMLElement>("[data-dia]")];
+  const reloj = document.querySelector<HTMLElement>(".reloj");
+
+  const ajustes = () => leer<Ajustes>(K.ajustes, { pyp: PYP_DEFECTO });
+  const seccion = (id: string) => secciones.find((s) => s.id === id)!;
+  const idsDe = (s: HTMLElement) =>
+    [...s.querySelectorAll<HTMLElement>("[data-ex-id]")].map((c) => c.dataset.exId!);
+  /** Fracción de la sesión hecha en una fecha (0 a 1). */
+  const avance = (s: HTMLElement, hechos: string[]) => {
+    const ids = idsDe(s);
+    return ids.filter((id) => hechos.includes(id)).length / ids.length;
+  };
+  /** Con 7 de cada 10 ejercicios la sesión cuenta: un día corto también suma. */
+  const COMPLETA = 0.7;
+
+  /* ---- orden de los días según el pico y placa ---- */
+  const ordenar = () => {
+    const orden = ordenSemana(ajustes().pyp);
+    const fin = secciones.at(-1)!.parentElement!.querySelector("#cuerpo");
+    const links = document.querySelectorAll<HTMLAnchorElement>(".topnav nav a");
+    [1, 2, 3, 4, 5, 6].forEach((d, i) => {
+      const s = seccion(orden[d]);
+      s.parentElement!.insertBefore(s, fin);
+      s.querySelector(".day-num")!.textContent = String(i + 1).padStart(2, "0");
+      if (d < 6) {
+        const k = s.querySelector(".day-kicker")!;
+        k.textContent = k.textContent!.replace(/^\p{L}+/u, NOMBRE_DIA[d]);
+      }
+      if (links[i]) links[i].href = `#${s.id}`;
+    });
+  };
+
+  /* ---- pintar ---- */
+  const pintar = () => {
+    const hoy = isoLocal();
+    const dia = diaSemana(hoy);
+    const orden = ordenSemana(ajustes().pyp);
+    const hecho = leer<Hecho>(K.hecho, {});
+    const semana = semanaDe(hoy);
+
+    // El finde se puede recuperar la express: sábado y domingo no hay pico y placa.
+    const express = seccion("dia5");
+    const debeExpress =
+      (dia === 6 || dia === 0) && !semana.some((f) => avance(express, hecho[f] ?? []) >= COMPLETA);
+    const actual = seccion(orden[dia]);
+    const lista = avance(actual, hecho[hoy] ?? []) >= COMPLETA;
+    const destino = debeExpress ? express : actual;
+
+    $(".ph-dia").textContent = `Hoy · ${NOMBRE_DIA[dia]}`;
+    $(".ph-titulo").textContent = actual.querySelector("h2")!.textContent;
+    $(".ph-sub").textContent = lista
+      ? "Sesión hecha."
+      : debeExpress
+        ? "Queda pendiente la express: 35 min, sin pico y placa."
+        : actual.querySelector(".day-kicker")!.textContent!.split(" · ").slice(1).join(" · ").replace("gym", "Gym");
+    $(".ph-watch").textContent = destino.querySelector(".watch-plan")?.textContent ?? "";
+    const ir = $<HTMLAnchorElement>(".ph-ir");
+    ir.href = `#${destino.id}`;
+    ir.textContent = debeExpress ? "Ver express" : lista ? "Ver" : "Empezar";
+
+    // Cada fecha cuenta la sesión en la que más se avanzó, sea la de ese día o no.
+    panel.querySelectorAll<HTMLElement>(".ph-semana li").forEach((li, i) => {
+      const f = semana[i];
+      const mejor = Math.max(...secciones.map((s) => avance(s, hecho[f] ?? [])));
+      li.classList.toggle("es-hoy", f === hoy);
+      li.classList.toggle("completa", mejor >= COMPLETA);
+      li.classList.toggle("parcial", mejor > 0 && mejor < COMPLETA);
+      li.querySelector(".sr")!.textContent =
+        `${NOMBRE_DIA[diaSemana(f)]}: ${mejor >= COMPLETA ? "hecho" : mejor > 0 ? "a medias" : "sin marcar"}`;
+    });
+
+    const hechosHoy = hecho[hoy] ?? [];
+    for (const s of secciones) {
+      const cards = [...s.querySelectorAll<HTMLElement>("[data-ex-id]")];
+      let n = 0;
+      for (const c of cards) {
+        const si = hechosHoy.includes(c.dataset.exId!);
+        if (si) n++;
+        c.classList.toggle("hecha", si);
+        c.querySelector(".hecho-btn")?.setAttribute("aria-pressed", String(si));
+      }
+      const barra = s.querySelector<HTMLElement>("[data-avance]");
+      if (barra) {
+        barra.querySelector("b")!.textContent = `${n}/${cards.length}`;
+        barra.querySelector("i")!.style.width = `${(n / cards.length) * 100}%`;
+      }
+    }
+
+    const habitos = leer<Habitos>(K.habitos, {})[hoy] ?? {};
+    panel.querySelectorAll<HTMLElement>("[data-habito]").forEach((b) =>
+      b.setAttribute("aria-pressed", String(!!habitos[b.dataset.habito as Habito])),
+    );
+    const kg = leer<Medida[]>(clave("cuerpo"), []).at(-1)?.kg;
+    $(".ph-proteina").textContent = kg ? `${metaProteina(kg)} g` : "2 g/kg";
+
+    document.querySelectorAll<HTMLAnchorElement>(".topnav nav a").forEach((a) => {
+      const activo = a.hash === `#${actual.id}`;
+      a.classList.toggle("es-hoy", activo);
+      if (activo) a.setAttribute("aria-current", "date");
+      else a.removeAttribute("aria-current");
+    });
+  };
+
+  /* ---- reloj del día de pico y placa ---- */
+  const pintarReloj = () => {
+    if (!reloj) return;
+    const { pyp } = ajustes();
+    reloj.hidden = pyp == null || ordenSemana(pyp)[pyp] !== "dia5";
+    const ahora = new Date();
+    const aviso =
+      ahora.getDay() === pyp ? avisoSalida(ahora.getHours() * 60 + ahora.getMinutes()) : null;
+    const vivo = reloj.querySelector<HTMLElement>(".reloj-vivo")!;
+    vivo.hidden = !aviso;
+    vivo.textContent = aviso?.texto ?? "";
+    reloj.classList.toggle("urgente", !!aviso?.urgente);
+  };
+
+  /* ---- marcar ---- */
+  /** Deja solo los últimos ~6 meses para que el registro no crezca sin fin. */
+  const recortar = <T,>(datos: Record<string, T>) => {
+    const limite = sumarDias(isoLocal(), -180);
+    return Object.fromEntries(Object.entries(datos).filter(([f]) => f >= limite));
+  };
+  const marcar = (id: string, valor?: boolean) => {
+    const hoy = isoLocal();
+    const datos = recortar(leer<Hecho>(K.hecho, {}));
+    const lista = new Set(datos[hoy] ?? []);
+    if (valor ?? !lista.has(id)) lista.add(id);
+    else lista.delete(id);
+    datos[hoy] = [...lista];
+    guardar(K.hecho, datos);
+    pintar();
+  };
+
+  document.addEventListener("click", (e) => {
+    const btn = (e.target as HTMLElement).closest(".hecho-btn");
+    const id = btn?.closest<HTMLElement>("[data-ex-id]")?.dataset.exId;
+    if (id) marcar(id);
+  });
+  // Guardar el peso de un ejercicio lo da por hecho.
+  document.addEventListener("rutina:registro", (e) => marcar((e as CustomEvent<string>).detail, true));
+  document.addEventListener("rutina:cuerpo", pintar);
+
+  panel.querySelectorAll<HTMLElement>("[data-habito]").forEach((b) =>
+    b.addEventListener("click", () => {
+      const hoy = isoLocal();
+      const h = b.dataset.habito as Habito;
+      const datos = recortar(leer<Habitos>(K.habitos, {}));
+      datos[hoy] = { ...datos[hoy], [h]: !datos[hoy]?.[h] };
+      guardar(K.habitos, datos);
+      pintar();
+    }),
+  );
+
+  const todo = () => {
+    ordenar();
+    pintar();
+    pintarReloj();
+  };
+  select.value = String(ajustes().pyp ?? "");
+  select.addEventListener("change", () => {
+    guardar(K.ajustes, { pyp: select.value ? Number(select.value) : null } satisfies Ajustes);
+    todo();
+  });
+  todo();
+  setInterval(pintarReloj, 15_000);
+  // La app instalada queda abierta de un día para otro: al volver, repintar.
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) {
+      pintar();
+      pintarReloj();
+    }
+  });
+</script>

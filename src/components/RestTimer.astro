@@ -1,0 +1,97 @@
+---
+/**
+ * Cronómetro de descanso: cualquier botón con data-rest="<segundos>" lo
+ * arranca. Mantiene la pantalla encendida mientras corre porque, con el celular
+ * bloqueado, el navegador congela la página y no podría sonar.
+ */
+---
+
+<div class="timer" role="timer" aria-label="Descanso" hidden>
+  <i></i>
+  <b>0:00</b>
+  <button type="button" data-mas>+30 s</button>
+  <button type="button" data-parar aria-label="Parar el descanso">✕</button>
+</div>
+
+<script>
+  const caja = document.querySelector<HTMLElement>(".timer")!;
+  const reloj = caja.querySelector("b")!;
+  const barra = caja.querySelector("i")!;
+  let fin = 0;
+  let total = 0;
+  let intervalo: number | undefined;
+  let audio: AudioContext | undefined;
+  let bloqueo: WakeLockSentinel | undefined;
+
+  const parar = () => {
+    clearInterval(intervalo);
+    intervalo = undefined;
+    caja.hidden = true;
+    caja.classList.remove("listo");
+    bloqueo?.release().catch(() => {});
+    bloqueo = undefined;
+  };
+
+  const encendida = async () => {
+    try {
+      const nuevo = await navigator.wakeLock?.request("screen");
+      if (intervalo) bloqueo = nuevo;
+      else nuevo?.release();
+    } catch {}
+  };
+
+  const pitar = () => {
+    if (!audio) return;
+    [0, 0.25, 0.5].forEach((t) => {
+      const osc = audio!.createOscillator();
+      const vol = audio!.createGain();
+      osc.frequency.value = 880;
+      vol.gain.setValueAtTime(0.25, audio!.currentTime + t);
+      vol.gain.exponentialRampToValueAtTime(0.001, audio!.currentTime + t + 0.18);
+      osc.connect(vol).connect(audio!.destination);
+      osc.start(audio!.currentTime + t);
+      osc.stop(audio!.currentTime + t + 0.2);
+    });
+  };
+
+  const tic = () => {
+    // Se calcula contra la hora de fin: si el navegador pausa la página, no se atrasa.
+    const quedan = Math.max(0, Math.ceil((fin - Date.now()) / 1000));
+    reloj.textContent = `${Math.floor(quedan / 60)}:${String(quedan % 60).padStart(2, "0")}`;
+    barra.style.width = `${(quedan / total) * 100}%`;
+    if (quedan > 0 || caja.classList.contains("listo")) return;
+    caja.classList.add("listo");
+    reloj.textContent = "¡Dale!";
+    pitar();
+    navigator.vibrate?.([200, 100, 200]);
+    clearInterval(intervalo);
+    intervalo = window.setTimeout(parar, 4000);
+  };
+
+  const empezar = (segundos: number) => {
+    clearInterval(intervalo);
+    caja.classList.remove("listo");
+    total = segundos;
+    fin = Date.now() + segundos * 1000;
+    caja.hidden = false;
+    intervalo = window.setInterval(tic, 250);
+    tic();
+    if (!bloqueo) encendida();
+    // El audio solo se habilita dentro de un toque del usuario (iOS).
+    audio ??= new AudioContext();
+    audio.resume().catch(() => {});
+  };
+
+  document.addEventListener("click", (e) => {
+    const btn = (e.target as HTMLElement).closest<HTMLElement>("[data-rest]");
+    if (btn) empezar(Number(btn.dataset.rest));
+  });
+  caja.querySelector("[data-parar]")!.addEventListener("click", parar);
+  caja.querySelector("[data-mas]")!.addEventListener("click", () =>
+    empezar(Math.max(0, Math.ceil((fin - Date.now()) / 1000)) + 30),
+  );
+  // El sistema suelta el bloqueo al cambiar de app: se vuelve a pedir al regresar.
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && intervalo) encendida();
+  });
+</script>
