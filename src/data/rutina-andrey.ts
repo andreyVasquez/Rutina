@@ -1,5 +1,6 @@
 import type { AltDetail, DayData } from "./types";
 import { img } from "./fotos.ts";
+import { altCasa, casa } from "./rutina-andrey-casa.ts";
 
 /**
  * Rutina de Andrey: físico de peleador (torso en V, pecho, hombros y abdomen).
@@ -17,8 +18,12 @@ import { img } from "./fotos.ts";
  *   sin el visto bueno del ortopedista.
  * - Cada ejercicio tiene al menos una alternativa en máquina o polea.
  * - Apple Watch: máximo un cambio de entrenamiento por sesión (`watch`).
+ * - Cada día de gym tiene su versión en casa (rutina-andrey-casa.ts) con las
+ *   mismas series por músculo: si cambias una, cambia la otra.
  */
 export const altCatalog: Record<string, AltDetail> = {
+  ...altCasa,
+
   /* ---- Calentamiento / cardio ---- */
   "eliptica-suave": {
     title: "Elíptica suave",
@@ -293,6 +298,7 @@ export const days: DayData[] = [
     num: "01",
     kicker: "Lunes · gym · 55 min",
     title: "Completo A: pecho primero",
+    casa: casa.dia1,
     exercises: [
       {
         images: img("Rope_Jumping"),
@@ -435,6 +441,7 @@ export const days: DayData[] = [
     num: "03",
     kicker: "Miércoles · gym · 58 min",
     title: "Completo B: espalda primero",
+    casa: casa.dia3,
     exercises: [
       {
         images: img("Elliptical_Trainer"),
@@ -603,6 +610,7 @@ export const days: DayData[] = [
     kicker: "Viernes · gym · 35 min · opcional",
     title: "Express: hombros y brazos",
     express: true,
+    casa: casa.dia5,
     exercises: [
       {
         images: img("Leverage_Shoulder_Press"),

@@ -2,10 +2,12 @@
 /**
  * Panel de hoy: la sesión que toca, la semana marcada, creatina y proteína, y
  * el día de pico y placa. También ordena los días de la página, porque la
- * sesión express se mueve con el pico y placa (ver src/lib/semana.ts).
+ * sesión express se mueve con el pico y placa (ver src/lib/semana.ts), y maneja
+ * el selector Gym | Casa de cada día.
  *
  * Guarda en localStorage: `hecho` (ejercicios marcados por fecha), `habitos`
- * (creatina y proteína por fecha) y `ajustes` (día de pico y placa).
+ * (creatina y proteína por fecha), `ajustes` (día de pico y placa) y `lugar`
+ * (dónde se hace cada sesión; se queda como se dejó la última vez).
  */
 import { NOMBRE_DIA, PYP_DEFECTO } from "../../lib/semana.ts";
 
@@ -51,8 +53,15 @@ const inicial = ["L", "M", "M", "J", "V", "S", "D"];
   interface Ajustes {
     pyp: number | null;
   }
+  type Lugar = "gym" | "casa";
+  type Lugares = Record<string, Lugar>;
 
-  const K = { hecho: clave("hecho"), habitos: clave("habitos"), ajustes: clave("ajustes") };
+  const K = {
+    hecho: clave("hecho"),
+    habitos: clave("habitos"),
+    ajustes: clave("ajustes"),
+    lugar: clave("lugar"),
+  };
   const panel = document.querySelector<HTMLElement>(".panel-hoy")!;
   const $ = <T extends HTMLElement>(sel: string) => panel.querySelector<T>(sel)!;
   const select = $<HTMLSelectElement>(".ph-pyp select");
@@ -61,13 +70,22 @@ const inicial = ["L", "M", "M", "J", "V", "S", "D"];
 
   const ajustes = () => leer<Ajustes>(K.ajustes, { pyp: PYP_DEFECTO });
   const seccion = (id: string) => secciones.find((s) => s.id === id)!;
-  const idsDe = (s: HTMLElement) =>
-    [...s.querySelectorAll<HTMLElement>("[data-ex-id]")].map((c) => c.dataset.exId!);
-  /** Fracción de la sesión hecha en una fecha (0 a 1). */
-  const avance = (s: HTMLElement, hechos: string[]) => {
-    const ids = idsDe(s);
-    return ids.filter((id) => hechos.includes(id)).length / ids.length;
-  };
+  /** Las listas de una sesión: gym y, si la tiene, casa. */
+  const versiones = (s: HTMLElement) => [...s.querySelectorAll<HTMLElement>("[data-version]")];
+  const tarjetas = (v: HTMLElement) => [...v.querySelectorAll<HTMLElement>("[data-ex-id]")];
+  /** Busca dentro de lo que se ve hoy en la sesión (gym o casa). */
+  const visible = (s: HTMLElement, sel: string) =>
+    [...s.querySelectorAll<HTMLElement>(sel)].find(
+      (el) => el.closest<HTMLElement>("[data-solo]")?.dataset.solo === s.dataset.lugar,
+    );
+  /** Fracción de la sesión hecha en una fecha (0 a 1): cuenta la versión más avanzada. */
+  const avance = (s: HTMLElement, hechos: string[]) =>
+    Math.max(
+      ...versiones(s).map((v) => {
+        const cards = tarjetas(v);
+        return cards.filter((c) => hechos.includes(c.dataset.exId!)).length / cards.length;
+      }),
+    );
   /** Con 7 de cada 10 ejercicios la sesión cuenta: un día corto también suma. */
   const COMPLETA = 0.7;
 
@@ -81,11 +99,23 @@ const inicial = ["L", "M", "M", "J", "V", "S", "D"];
       s.parentElement!.insertBefore(s, fin);
       s.querySelector(".day-num")!.textContent = String(i + 1).padStart(2, "0");
       if (d < 6) {
-        const k = s.querySelector(".day-kicker")!;
-        k.textContent = k.textContent!.replace(/^\p{L}+/u, NOMBRE_DIA[d]);
+        s.querySelectorAll(".day-kicker").forEach((k) => {
+          k.textContent = k.textContent!.replace(/^\p{L}+/u, NOMBRE_DIA[d]);
+        });
       }
       if (links[i]) links[i].href = `#${s.id}`;
     });
+  };
+
+  /* ---- gym o casa ---- */
+  const pintarLugar = () => {
+    const lugares = leer<Lugares>(K.lugar, {});
+    for (const s of secciones) {
+      const botones = s.querySelectorAll<HTMLElement>("[data-ir-a]");
+      if (!botones.length) continue;
+      s.dataset.lugar = lugares[s.id] ?? "gym";
+      botones.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.irA === s.dataset.lugar)));
+    }
   };
 
   /* ---- pintar ---- */
@@ -104,14 +134,16 @@ const inicial = ["L", "M", "M", "J", "V", "S", "D"];
     const lista = avance(actual, hecho[hoy] ?? []) >= COMPLETA;
     const destino = debeExpress ? express : actual;
 
+    // "Lunes · casa · 45 min" → "Casa · 45 min"
+    const detalle = visible(destino, ".day-kicker")!.textContent!.split(" · ").slice(1).join(" · ");
     $(".ph-dia").textContent = `Hoy · ${NOMBRE_DIA[dia]}`;
     $(".ph-titulo").textContent = actual.querySelector("h2")!.textContent;
     $(".ph-sub").textContent = lista
       ? "Sesión hecha."
       : debeExpress
-        ? "Queda pendiente la express: 35 min, sin pico y placa."
-        : actual.querySelector(".day-kicker")!.textContent!.split(" · ").slice(1).join(" · ").replace("gym", "Gym");
-    $(".ph-watch").textContent = destino.querySelector(".watch-plan")?.textContent ?? "";
+        ? `Queda pendiente la express: ${detalle.match(/\d+ min/)}, ${destino.dataset.lugar === "casa" ? "en casa" : "sin pico y placa"}.`
+        : detalle.charAt(0).toUpperCase() + detalle.slice(1);
+    $(".ph-watch").textContent = visible(destino, ".watch-plan")?.textContent ?? "";
     const ir = $<HTMLAnchorElement>(".ph-ir");
     ir.href = `#${destino.id}`;
     ir.textContent = debeExpress ? "Ver express" : lista ? "Ver" : "Empezar";
@@ -128,8 +160,8 @@ const inicial = ["L", "M", "M", "J", "V", "S", "D"];
     });
 
     const hechosHoy = hecho[hoy] ?? [];
-    for (const s of secciones) {
-      const cards = [...s.querySelectorAll<HTMLElement>("[data-ex-id]")];
+    for (const v of secciones.flatMap(versiones)) {
+      const cards = tarjetas(v);
       let n = 0;
       for (const c of cards) {
         const si = hechosHoy.includes(c.dataset.exId!);
@@ -137,7 +169,7 @@ const inicial = ["L", "M", "M", "J", "V", "S", "D"];
         c.classList.toggle("hecha", si);
         c.querySelector(".hecho-btn")?.setAttribute("aria-pressed", String(si));
       }
-      const barra = s.querySelector<HTMLElement>("[data-avance]");
+      const barra = v.querySelector<HTMLElement>("[data-avance]");
       if (barra) {
         barra.querySelector("b")!.textContent = `${n}/${cards.length}`;
         barra.querySelector("i")!.style.width = `${(n / cards.length) * 100}%`;
@@ -195,6 +227,14 @@ const inicial = ["L", "M", "M", "J", "V", "S", "D"];
     const id = btn?.closest<HTMLElement>("[data-ex-id]")?.dataset.exId;
     if (id) marcar(id);
   });
+  document.querySelectorAll<HTMLElement>("[data-ir-a]").forEach((b) =>
+    b.addEventListener("click", () => {
+      const id = b.closest<HTMLElement>("[data-dia]")!.id;
+      guardar(K.lugar, { ...leer<Lugares>(K.lugar, {}), [id]: b.dataset.irA as Lugar });
+      pintarLugar();
+      pintar();
+    }),
+  );
   // Guardar el peso de un ejercicio lo da por hecho.
   document.addEventListener("rutina:registro", (e) => marcar((e as CustomEvent<string>).detail, true));
   document.addEventListener("rutina:cuerpo", pintar);
@@ -212,6 +252,7 @@ const inicial = ["L", "M", "M", "J", "V", "S", "D"];
 
   const todo = () => {
     ordenar();
+    pintarLugar();
     pintar();
     pintarReloj();
   };

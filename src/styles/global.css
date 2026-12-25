@@ -563,6 +563,19 @@ html.choose .chooser{visibility:visible}
   border-radius:0;font:inherit;font-size:16px; /* menos de 16px hace zoom en iOS */
 }
 
+/* ---------- GYM | CASA ---------- */
+.day:not([data-lugar="casa"]) [data-solo="casa"],
+.day[data-lugar="casa"] [data-solo="gym"]{display:none}
+.lugar{display:grid;grid-template-columns:1fr 1fr;max-width:340px;margin-top:4px;border:1px solid var(--line)}
+.lugar button{
+  min-height:48px;cursor:pointer;background:none;border:none;color:var(--mut);
+  font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:16px;letter-spacing:.06em;text-transform:uppercase;
+}
+.lugar button:hover{color:var(--ink)}
+.lugar button[aria-pressed="true"]{background:var(--red);color:var(--on-accent)}
+.lugar button:focus-visible{outline:2px solid var(--red);outline-offset:3px}
+.equipo{color:var(--mut);font-size:14.5px;margin-top:4px}
+
 /* ---------- SESIÓN ---------- */
 .watch-plan{color:var(--mut);font-size:14.5px;margin-top:12px}
 .watch-plan b{color:var(--ink)}

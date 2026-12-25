@@ -1,0 +1,134 @@
+---
+/**
+ * Tarjeta de un ejercicio: foto, series, botones (registro, descanso, hecho) y
+ * el <template> con la guía que abre ExerciseModal.
+ */
+import type { AltDetail, Exercise } from "../data/types";
+import Foto from "./Foto.astro";
+
+interface Props {
+  ex: Exercise;
+  /** Id estable del ejercicio (ver src/lib/ejercicio.ts). */
+  id: string;
+  altCatalog: Record<string, AltDetail>;
+  /** Día de clase o descanso: no se registra nada. */
+  recovery?: boolean;
+  /** Muestra la marca de "hecho". */
+  seguimiento?: boolean;
+  /** Entrenamiento del Apple Watch a mostrar sobre la foto. */
+  avisoWatch?: string;
+}
+
+const { ex, id, altCatalog, recovery, seguimiento, avisoWatch } = Astro.props;
+const openable = !!(ex.steps?.length || ex.alternatives?.length);
+const registro = recovery ? "no" : (ex.registro ?? "peso");
+const descanso = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+/** En una superserie, el primero manda directo a su pareja. */
+const pareja = ex.pair?.endsWith("1") ? ex.pair[0] + "2" : undefined;
+---
+
+<article class:list={["card", "reveal", openable && "openable"]} data-ex-id={id}>
+  <Foto title={ex.title} images={ex.images} icon={ex.icon} lazy>
+    {avisoWatch && <span class="watch">⌚ {avisoWatch}</span>}
+    {openable && (
+      <button
+        class="hint"
+        type="button"
+        aria-haspopup="dialog"
+        aria-label={`${ex.title}: ver guía y alternativas`}
+      >
+        + guía
+      </button>
+    )}
+  </Foto>
+  <div class="card-body">
+    <div class="card-top">
+      <h3>
+        {ex.pair && <span class="pair">{ex.pair}</span>}
+        {ex.title}
+      </h3>
+      <span class="reps">{ex.reps}</span>
+    </div>
+    <p set:html={ex.desc} />
+    <div class="acciones">
+      {registro !== "no" && (
+        <button
+          class="peso-btn"
+          type="button"
+          data-peso-ex={id}
+          data-peso-title={ex.title}
+          data-peso-reps={ex.reps}
+          data-registro={registro}
+          aria-haspopup="dialog"
+        >
+          <svg class="peso-ic" aria-hidden="true">
+            <use href="#ic-plate" />
+          </svg>
+          <span class="peso-label">Registrar</span>
+          <b class="peso-val" hidden />
+        </button>
+      )}
+      {ex.rest && (
+        <button
+          class="rest-btn"
+          type="button"
+          data-rest={ex.rest}
+          aria-label={`Descansar ${ex.rest} segundos`}
+        >
+          ⏱ {descanso(ex.rest)}
+        </button>
+      )}
+      {pareja && <span class="sin-descanso">Sin descanso → {pareja}</span>}
+      {seguimiento && (
+        <button
+          class="hecho-btn"
+          type="button"
+          aria-pressed="false"
+          aria-label={`${ex.title}: marcar como hecho`}
+        >
+          ✓
+        </button>
+      )}
+    </div>
+  </div>
+  {openable && (
+    <template class="card-detail">
+      <Foto class="ex-pict" title={ex.title} images={ex.images} icon={ex.icon}>
+        {ex.watch && <span class="watch">⌚ {ex.watch}</span>}
+      </Foto>
+      <div class="ex-info">
+        <div class="ex-top">
+          <h3 tabindex="-1">{ex.title}</h3>
+          <span class="reps">{ex.reps}</span>
+        </div>
+        <p class="ex-desc" set:html={ex.desc} />
+        {!!ex.steps?.length && (
+          <>
+            <h4 class="ex-sec">Cómo hacerlo</h4>
+            <ol class="ex-steps">
+              {ex.steps.map((s) => (
+                <li set:html={s} />
+              ))}
+            </ol>
+          </>
+        )}
+        {!!ex.alternatives?.length && (
+          <>
+            <h4 class="ex-sec">Alternativas</h4>
+            <ul class="ex-alts">
+              {ex.alternatives.map((a) => (
+                <li>
+                  <button type="button" data-alt={a.id}>
+                    <b>{altCatalog[a.id].title}</b>
+                    {a.note && <span> — {a.note}</span>}
+                    <span class="alt-go" aria-hidden="true">›</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </div>
+    </template>
+  )}
+</article>

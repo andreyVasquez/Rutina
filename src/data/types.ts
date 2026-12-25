@@ -59,6 +59,14 @@ export interface DayBlock {
   items: string[];
 }
 
+/** Versión en casa de una sesión de gym, con su propia lista y su propio registro. */
+export interface Casa {
+  kicker: string;
+  /** Lo que hay que tener a mano, en una línea. */
+  equipo: string;
+  exercises: Exercise[];
+}
+
 export interface DayData {
   id: string;
   num: string;
@@ -74,6 +82,8 @@ export interface DayData {
   /** Enfriamiento de la sesión, si el día lo define (se pinta después de las tarjetas). */
   cooldown?: DayBlock;
   exercises: Exercise[];
+  /** Si existe, el día muestra el selector Gym | Casa. */
+  casa?: Casa;
 }
 
 /** Perfiles disponibles en la app. */

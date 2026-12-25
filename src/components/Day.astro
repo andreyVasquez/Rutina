@@ -1,7 +1,7 @@
 ---
 import type { AltDetail, DayData, Exercise } from "../data/types";
 import { idEjercicio } from "../lib/ejercicio.ts";
-import Foto from "./Foto.astro";
+import Tarjeta from "./Tarjeta.astro";
 
 interface Props {
   day: DayData;
@@ -12,32 +12,46 @@ interface Props {
 
 const { day, altCatalog, seguimiento = false } = Astro.props;
 const gridClass = day.recovery ? "recov" : "cards";
-const descanso = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
-/** Entrenamientos del Apple Watch de la sesión, en orden y sin repetir seguidos. */
-const watchPlan = day.exercises
-  .map((ex) => ex.watch)
-  .filter((w, i, todos) => w && w !== todos[i - 1]);
+
+/** Entrenamientos del Apple Watch de una sesión, en orden y sin repetir seguidos. */
+const watchPlan = (lista: Exercise[]) =>
+  lista.map((ex) => ex.watch).filter((w, i, todos) => w && w !== todos[i - 1]);
 /** Con seguimiento, la tarjeta solo avisa cuando hay que cambiar de entrenamiento en el reloj. */
-const avisoWatch = (i: number) => {
-  const w = day.exercises[i].watch;
-  return seguimiento && w === day.exercises[i - 1]?.watch ? undefined : w;
-};
-/** En una superserie, el primero manda directo a su pareja. */
-const pareja = (ex: Exercise) => (ex.pair?.endsWith("1") ? ex.pair[0] + "2" : undefined);
+const avisoWatch = (lista: Exercise[], i: number) =>
+  seguimiento && lista[i].watch === lista[i - 1]?.watch ? undefined : lista[i].watch;
+
+/**
+ * Versiones de la sesión. `data-lugar` en la sección dice cuál se ve y el CSS
+ * oculta los [data-solo] de la otra; el selector lo maneja andrey/Hoy.astro.
+ */
+const versiones = [
+  { lugar: "gym", idDia: day.id, exercises: day.exercises, equipo: undefined },
+  ...(day.casa
+    ? [{ lugar: "casa", idDia: `${day.id}-casa`, exercises: day.casa.exercises, equipo: day.casa.equipo }]
+    : []),
+];
 ---
 
-<section class="day" id={day.id} data-dia>
+<section class="day" id={day.id} data-dia data-lugar="gym">
   <div class="wrap">
     <header class="day-head reveal">
       <span class="day-num">{day.num}</span>
       <div>
-        <p class="day-kicker">{day.kicker}</p>
+        <p class="day-kicker" data-solo="gym">{day.kicker}</p>
+        {day.casa && <p class="day-kicker" data-solo="casa">{day.casa.kicker}</p>}
         <h2>{day.title}</h2>
       </div>
     </header>
-    <slot />
-    {seguimiento && watchPlan.length > 0 && (
-      <p class="watch-plan">⌚ En el reloj: <b>{watchPlan.join(" → ")}</b></p>
+    {day.casa && (
+      <div class="lugar" role="group" aria-label="Dónde entrenas">
+        <button type="button" data-ir-a="gym" aria-pressed="true">Gym</button>
+        <button type="button" data-ir-a="casa" aria-pressed="false">Casa</button>
+      </div>
+    )}
+    {Astro.slots.has("default") && (
+      <div data-solo="gym">
+        <slot />
+      </div>
     )}
     {day.quote && <p class="day-quote reveal">{day.quote}</p>}
     {day.warmup && (
@@ -50,128 +64,32 @@ const pareja = (ex: Exercise) => (ex.pair?.endsWith("1") ? ex.pair[0] + "2" : un
         </ul>
       </aside>
     )}
-    {seguimiento && !day.recovery && (
-      <p class="avance" data-avance>
-        <span><i></i></span>
-        <b>0/{day.exercises.length}</b>
-      </p>
-    )}
-    <div class={gridClass}>
-      {
-        day.exercises.map((ex, i) => {
-          const openable = !!(ex.steps?.length || ex.alternatives?.length);
-          const exId = idEjercicio(day.id, ex.title);
-          const registro = day.recovery ? "no" : (ex.registro ?? "peso");
-          return (
-            <article class:list={["card", "reveal", openable && "openable"]} data-ex-id={exId}>
-              <Foto title={ex.title} images={ex.images} icon={ex.icon} lazy>
-                {avisoWatch(i) && <span class="watch">⌚ {avisoWatch(i)}</span>}
-                {openable && (
-                  <button
-                    class="hint"
-                    type="button"
-                    aria-haspopup="dialog"
-                    aria-label={`${ex.title}: ver guía y alternativas`}
-                  >
-                    + guía
-                  </button>
-                )}
-              </Foto>
-              <div class="card-body">
-                <div class="card-top">
-                  <h3>
-                    {ex.pair && <span class="pair">{ex.pair}</span>}
-                    {ex.title}
-                  </h3>
-                  <span class="reps">{ex.reps}</span>
-                </div>
-                <p set:html={ex.desc} />
-                <div class="acciones">
-                  {registro !== "no" && (
-                    <button
-                      class="peso-btn"
-                      type="button"
-                      data-peso-ex={exId}
-                      data-peso-title={ex.title}
-                      data-peso-reps={ex.reps}
-                      data-registro={registro}
-                      aria-haspopup="dialog"
-                    >
-                      <svg class="peso-ic" aria-hidden="true">
-                        <use href="#ic-plate" />
-                      </svg>
-                      <span class="peso-label">Registrar</span>
-                      <b class="peso-val" hidden />
-                    </button>
-                  )}
-                  {ex.rest && (
-                    <button
-                      class="rest-btn"
-                      type="button"
-                      data-rest={ex.rest}
-                      aria-label={`Descansar ${ex.rest} segundos`}
-                    >
-                      ⏱ {descanso(ex.rest)}
-                    </button>
-                  )}
-                  {pareja(ex) && <span class="sin-descanso">Sin descanso → {pareja(ex)}</span>}
-                  {seguimiento && (
-                    <button
-                      class="hecho-btn"
-                      type="button"
-                      aria-pressed="false"
-                      aria-label={`${ex.title}: marcar como hecho`}
-                    >
-                      ✓
-                    </button>
-                  )}
-                </div>
-              </div>
-              {openable && (
-                <template class="card-detail">
-                  <Foto class="ex-pict" title={ex.title} images={ex.images} icon={ex.icon}>
-                    {ex.watch && <span class="watch">⌚ {ex.watch}</span>}
-                  </Foto>
-                  <div class="ex-info">
-                    <div class="ex-top">
-                      <h3 tabindex="-1">{ex.title}</h3>
-                      <span class="reps">{ex.reps}</span>
-                    </div>
-                    <p class="ex-desc" set:html={ex.desc} />
-                    {!!ex.steps?.length && (
-                      <>
-                        <h4 class="ex-sec">Cómo hacerlo</h4>
-                        <ol class="ex-steps">
-                          {ex.steps.map((s) => (
-                            <li set:html={s} />
-                          ))}
-                        </ol>
-                      </>
-                    )}
-                    {!!ex.alternatives?.length && (
-                      <>
-                        <h4 class="ex-sec">Alternativas</h4>
-                        <ul class="ex-alts">
-                          {ex.alternatives.map((a) => (
-                            <li>
-                              <button type="button" data-alt={a.id}>
-                                <b>{altCatalog[a.id].title}</b>
-                                {a.note && <span> — {a.note}</span>}
-                                <span class="alt-go" aria-hidden="true">›</span>
-                              </button>
-                            </li>
-                          ))}
-                        </ul>
-                      </>
-                    )}
-                  </div>
-                </template>
-              )}
-            </article>
-          );
-        })
-      }
-    </div>
+    {versiones.map(({ lugar, idDia, exercises, equipo }) => (
+      <div data-solo={lugar} data-version>
+        {seguimiento && watchPlan(exercises).length > 0 && (
+          <p class="watch-plan">⌚ En el reloj: <b>{watchPlan(exercises).join(" → ")}</b></p>
+        )}
+        {equipo && <p class="equipo">Ten a mano: {equipo}.</p>}
+        {seguimiento && !day.recovery && (
+          <p class="avance" data-avance>
+            <span><i></i></span>
+            <b>0/{exercises.length}</b>
+          </p>
+        )}
+        <div class={gridClass}>
+          {exercises.map((ex, i) => (
+            <Tarjeta
+              ex={ex}
+              id={idEjercicio(idDia, ex.title)}
+              altCatalog={altCatalog}
+              recovery={day.recovery}
+              seguimiento={seguimiento}
+              avisoWatch={avisoWatch(exercises, i)}
+            />
+          ))}
+        </div>
+      </div>
+    ))}
     {day.cooldown && (
       <aside class="day-block cooldown reveal">
         <h3>{day.cooldown.title ?? "Enfriamiento"}</h3>
