@@ -189,9 +189,9 @@
       const rango = meta && (meta.min === meta.max ? `${meta.max}` : `${meta.min}–${meta.max}`);
       switch (veredicto(ultimo, meta)) {
         case "subir":
-          return soloReps ? "Rango completo: hoy hazlo más difícil." : "Rango completo: hoy sube a la siguiente placa.";
+          return soloReps ? "Rango completo: hoy hazlo más difícil." : "Rango completo: hoy sube un poco el peso.";
         case "bajar":
-          return soloReps ? "Quedó corto: hazlo más fácil y llega al rango." : "Muy pesado: baja una placa y llega al rango.";
+          return soloReps ? "Quedó corto: hazlo más fácil y llega al rango." : "Muy pesado: baja un poco y llega al rango.";
         case "repetir":
           return soloReps
             ? `Llega a ${meta!.max} en todas las series.`

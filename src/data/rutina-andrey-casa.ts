@@ -5,14 +5,17 @@ import { img } from "./fotos.ts";
  * Versión en casa de cada día de gym de Andrey (la clave es el id del día).
  *
  * Reglas (tests/rutina-andrey.test.ts las comprueba):
- * - Solo bandas largas, mat, una silla firme y un morral con peso.
+ * - Solo bandas largas, mat, una silla firme y un morral con peso. En el apto
+ *   no se puede enganchar nada en una puerta: la banda va pisada, bajo la
+ *   espalda o en los pies.
  * - Las mismas series por músculo que en el gym: cambiar de sitio no resta.
  * - Mismo cuidado de la columna: nada de carga encima, press sentado con
  *   respaldo, remos con el torso apoyado o quieto y core en posición neutra.
- * - Un solo anclaje de puerta por sesión, puesto desde el calentamiento.
  * - Sin saltos: se puede hacer temprano sin despertar a nadie.
  * - Las bandas no marcan kilos: se anotan repeticiones y, al completar el
- *   rango, el último paso de cada guía dice cómo hacerlo más difícil.
+ *   rango, el último paso de cada guía dice cómo hacerlo más difícil. Con el
+ *   morral sí se anota el peso. Sus títulos no nombran el morral para que el
+ *   registro siga igual si algún día se cambia por mancuernas.
  */
 export const altCasa: Record<string, AltDetail> = {
   "casa-flexiones": {
@@ -40,22 +43,22 @@ export const altCasa: Record<string, AltDetail> = {
     title: "Remo con morral",
     reps: "3 × 10–15 / brazo",
     images: img("One-Arm_Dumbbell_Row"),
-    desc: "Espalda sin banda ni puerta. Llena el morral con libros o botellas.",
-    steps: ["Mano y rodilla apoyadas en la silla, espalda plana.", "Morral a la cadera, codo pegado.", "Baja en 2 s hasta estirar."],
+    desc: "Espalda sin banda. Llena el morral con libros o botellas.",
+    steps: ["Una mano apoyada en la silla, espalda plana.", "Morral a la cadera, codo pegado.", "Baja en 2 s hasta estirar."],
   },
   "casa-remo-pies": {
     title: "Remo con la banda en los pies",
     reps: "3 × 12–20",
     images: img("Seated_Cable_Rows"),
-    desc: "Si no puedes anclar la banda en la puerta.",
-    steps: ["Sentado en el mat, rodillas dobladas, banda en la planta de los pies.", "Torso vertical: si la espalda se redondea, siéntate sobre un cojín.", "Codos atrás hasta las costillas; aprieta 1 s."],
+    desc: "Con los dos brazos, sentado en el mat.",
+    steps: ["Rodillas dobladas, banda en la planta de los pies.", "Torso vertical: si la espalda se redondea, siéntate sobre un cojín.", "Codos atrás hasta las costillas; aprieta 1 s."],
   },
-  "casa-jalon-recto": {
-    title: "Jalón con brazos rectos",
-    reps: "3 × 12–20",
-    images: img("Straight-Arm_Pulldown"),
-    desc: "Mismo anclaje arriba de la puerta; solo dorsal.",
-    steps: ["De pie, un paso atrás, brazos casi rectos.", "Baja las manos hasta los muslos sin mover el torso.", "Sube en 2–3 s."],
+  "casa-pajaros": {
+    title: "Pájaros con botellas",
+    reps: "3 × 15–20",
+    images: img("Seated_Bent-Over_Rear_Delt_Raise"),
+    desc: "Hombro posterior con dos botellas de agua.",
+    steps: ["Sentado en la silla, pecho apoyado en los muslos.", "Abre los brazos hasta la horizontal, codos suaves.", "Baja en 3 s."],
   },
   "casa-laterales-botellas": {
     title: "Elevación lateral con botellas",
@@ -85,13 +88,6 @@ export const altCasa: Record<string, AltDetail> = {
     desc: "La versión fácil.",
     steps: ["Talones lejos de la cola para sentir el femoral.", "Sube la cadera hasta la línea recta, sin arquear.", "Aprieta 2 s y baja lento."],
   },
-  "casa-femoral-banda": {
-    title: "Curl femoral con banda",
-    reps: "3 × 12–20",
-    images: img("Seated_Band_Hamstring_Curl"),
-    desc: "Sentado en la silla, banda anclada al frente, abajo.",
-    steps: ["Banda en los tobillos, piernas casi estiradas.", "Lleva los talones bajo la silla.", "Vuelve en 3 s."],
-  },
   "casa-curl-morral": {
     title: "Curl martillo con morral",
     reps: "3 × 10–15 / brazo",
@@ -102,14 +98,11 @@ export const altCasa: Record<string, AltDetail> = {
 };
 
 const watch = "Fuerza funcional";
-const equipo = "bandas largas, mat, silla firme y puerta con seguro";
+const equipo = "bandas largas, mat, silla firme y un morral con libros o botellas";
 
-/** El anclaje es lo único con riesgo de verdad: va en la guía del calentamiento. */
-const anclar = (altura: string) => [
-  `Ancla la banda ${altura}: haz un nudo, déjalo del otro lado y cierra la puerta con seguro.`,
-  "Ponte del lado en que la puerta se abre <b>empujando</b>: así, al jalar, la cierras más.",
-  "Si la banda tiene grietas o cortes, no la uses.",
-];
+const revisar = "Revisa la banda: si tiene grietas o cortes, no la uses.";
+/** Ejercicios con morral: cómo saber cuánto pesa. */
+const pesar = "Para saber el peso, súbete a la báscula con el morral y sin él, y resta.";
 
 export const casa: Record<string, Casa> = {
   dia1: {
@@ -120,13 +113,13 @@ export const casa: Record<string, Casa> = {
         icon: "i-bag",
         title: "Calentamiento",
         reps: "5 min",
-        desc: "Sombra suave, movilidad y la banda anclada <b>arriba de la puerta</b>.",
+        desc: "Sombra suave y movilidad. Deja listo el morral con 8–10 kg.",
         watch,
         registro: "no",
         steps: [
           "3 min de sombra: jab, directo y desplazamiento, sin saltar.",
           "Gato-camello ×10 y círculos de cadera ×10 por lado.",
-          ...anclar("arriba de la puerta"),
+          revisar,
         ],
       },
       {
@@ -147,21 +140,21 @@ export const casa: Record<string, Casa> = {
         alternatives: [{ id: "casa-flexiones" }, { id: "casa-flexiones-inclinadas" }],
       },
       {
-        images: img("Kneeling_High_Pulley_Row"),
-        title: "Jalón de rodillas con banda",
+        images: img("Straight-Arm_Dumbbell_Pullover"),
+        title: "Pullover en el mat",
         reps: "4 × 10–15",
-        desc: "Espalda ancha, con la banda en lo alto de la puerta.",
+        desc: "Dorsal, la V. Con el morral y <b>acostado en el mat</b>, no cruzado como en la foto.",
         watch,
         grupo: "espalda",
         pair: "A1",
-        registro: "reps",
         steps: [
-          "De rodillas en el mat, de frente a la puerta, brazos arriba y banda ya tensa.",
-          "Codos a las costillas, pecho arriba; aprieta 1 s.",
-          "Sube en 3 s hasta estirar.",
-          "Más difícil: aléjate un paso o usa una banda más dura.",
+          "Boca arriba, rodillas dobladas y lumbar pegada al mat. Morral agarrado por los lados, sobre el pecho.",
+          "Llévalo atrás en 3 s con los codos casi rectos, hasta rozar el piso.",
+          "Vuelve jalando con la espalda, no con los brazos.",
+          pesar,
+          "Más difícil: mete más peso en el morral.",
         ],
-        alternatives: [{ id: "casa-jalon-recto" }, { id: "casa-remo-morral", note: "sin banda." }],
+        alternatives: [{ id: "casa-remo-pies", note: "con banda." }, { id: "casa-remo-morral" }],
       },
       {
         images: img("Lateral_Raise_-_With_Bands"),
@@ -199,19 +192,19 @@ export const casa: Record<string, Casa> = {
         alternatives: [{ id: "casa-bulgara" }],
       },
       {
-        images: img("Triceps_Pushdown_-_Rope_Attachment"),
-        title: "Tríceps con banda",
+        images: img("Speed_Band_Overhead_Triceps"),
+        title: "Tríceps sobre la cabeza con banda",
         reps: "3 × 12–20",
-        desc: "Mismo anclaje de arriba.",
+        desc: "De pie, con la banda pisada atrás.",
         watch,
         grupo: "tríceps",
         pair: "B1",
         registro: "reps",
         steps: [
-          "De pie frente a la puerta, codos pegados.",
-          "Estira abajo, separa las manos y aprieta 1 s.",
-          "Sube en 2 s sin mover los codos.",
-          "Más difícil: agarra la banda más arriba.",
+          "Pisa la banda con el pie de atrás y súbela por detrás de la espalda.",
+          "Codos al frente y quietos; estira los brazos sin arquear la lumbar.",
+          "Baja en 3 s hasta estirar atrás.",
+          "Más difícil: pisa la banda más arriba para acortarla.",
         ],
         alternatives: [{ id: "casa-flexiones-cerradas", note: "sin banda." }, { id: "fondos-banco", note: "en la silla, contra la pared." }],
       },
@@ -261,31 +254,31 @@ export const casa: Record<string, Casa> = {
         icon: "i-bag",
         title: "Calentamiento",
         reps: "5 min",
-        desc: "Sombra suave, hombro y la banda anclada <b>a la altura del ombligo</b>.",
+        desc: "Sombra suave y banda para hombro. Deja listo el morral.",
         watch,
         registro: "no",
         steps: [
           "3 min de sombra: jab, directo y desplazamiento, sin saltar.",
           "Banda suave: 15 separaciones al frente + 15 rotaciones externas por lado.",
-          ...anclar("a la altura del ombligo, por el lado de las bisagras"),
+          revisar,
         ],
       },
       {
-        images: img("Seated_One-arm_Cable_Pulley_Rows"),
-        title: "Remo a un brazo con banda",
+        images: img("One-Arm_Dumbbell_Row"),
+        title: "Remo a un brazo",
         reps: "3 × 10–15 / brazo",
-        desc: "Sentado en la silla, frente a la puerta. Empieza por el lado débil.",
+        desc: "Con el morral, una mano apoyada en la silla. Empieza por el lado débil.",
         watch,
         grupo: "espalda",
         rest: 45,
-        registro: "reps",
         steps: [
-          "Torso vertical, pies firmes y banda ya tensa con el brazo estirado.",
-          "Codo atrás hasta la cadera sin girar el torso; aprieta 1 s.",
-          "Vuelve en 3 s. Mismas reps con el otro brazo.",
-          "Más difícil: aleja la silla o dobla la banda.",
+          "Mano libre en la silla contra la pared, un pie atrás y espalda plana.",
+          "Lleva el morral a la cadera sin girar el torso; aprieta 1 s.",
+          "Baja en 3 s hasta estirar. Mismas reps con el otro brazo.",
+          pesar,
+          "Más difícil: mete más peso en el morral.",
         ],
-        alternatives: [{ id: "casa-remo-morral", note: "sin banda." }, { id: "casa-remo-pies", note: "sin puerta." }],
+        alternatives: [{ id: "casa-remo-pies", note: "con banda." }],
       },
       {
         images: img("Pushups"),
@@ -319,7 +312,7 @@ export const casa: Record<string, Casa> = {
           "Aprieta 1 s y baja en 3 s. Mismas reps por pierna.",
           "Más difícil: talón sobre la silla, contra la pared.",
         ],
-        alternatives: [{ id: "casa-puente" }, { id: "casa-femoral-banda" }],
+        alternatives: [{ id: "casa-puente" }],
       },
       {
         images: img("Dumbbell_Rear_Lunge"),
@@ -371,7 +364,7 @@ export const casa: Record<string, Casa> = {
           "Vuelve en 2 s.",
           "Más difícil: agarra la banda con las manos más juntas.",
         ],
-        alternatives: [{ id: "facepull-banda", note: "en el anclaje de la puerta." }],
+        alternatives: [{ id: "casa-pajaros", note: "sin banda." }],
       },
       {
         images: img("Push-Ups_-_Close_Triceps_Position"),
@@ -430,19 +423,19 @@ export const casa: Record<string, Casa> = {
 
   dia5: {
     kicker: "Viernes · casa · 30 min · opcional",
-    equipo,
+    equipo: "bandas largas, mat y silla firme",
     exercises: [
       {
         icon: "i-bag",
         title: "Calentamiento",
         reps: "3 min",
-        desc: "Sombra corta, hombro y la banda anclada <b>a la altura del pecho</b>.",
+        desc: "Sombra corta y banda para hombro.",
         watch,
         registro: "no",
         steps: [
           "1 min de sombra suave, sin saltar.",
           "Banda suave: 15 separaciones al frente + 15 rotaciones externas por lado.",
-          ...anclar("a la altura del pecho, por el lado de las bisagras"),
+          revisar,
         ],
       },
       {
@@ -464,36 +457,36 @@ export const casa: Record<string, Casa> = {
       },
       {
         images: img("Seated_Cable_Rows"),
-        title: "Remo con banda en la puerta",
+        title: "Remo con la banda en los pies",
         reps: "3 × 12–20",
-        desc: "Con los dos brazos, sentado en la silla.",
+        desc: "Sentado en el mat, con los dos brazos.",
         watch,
         grupo: "espalda",
         pair: "A2",
         rest: 60,
         registro: "reps",
         steps: [
-          "Torso vertical, banda ya tensa con los brazos estirados.",
-          "Codos atrás hasta las costillas; aprieta 1 s.",
-          "Vuelve en 3 s.",
-          "Más difícil: aleja la silla.",
+          "Rodillas dobladas, banda en la planta de los pies y ya tensa.",
+          "Torso vertical y quieto: si la espalda se redondea, siéntate sobre un cojín.",
+          "Codos atrás hasta las costillas; aprieta 1 s y vuelve en 3 s.",
+          "Más difícil: agarra la banda más corta o dóblala.",
         ],
-        alternatives: [{ id: "casa-remo-morral", note: "sin banda." }, { id: "casa-remo-pies", note: "sin puerta." }],
+        alternatives: [{ id: "casa-remo-morral", note: "sin banda." }],
       },
       {
-        images: img("Cross_Over_-_With_Bands"),
-        title: "Aperturas con banda",
+        images: img("Dumbbell_Floor_Press"),
+        title: "Press de pecho en el mat",
         reps: "3 × 12–20",
-        desc: "De espaldas a la puerta, un brazo a la vez si la banda no da para los dos.",
+        desc: "Acostado sobre la banda, una punta en cada mano.",
         watch,
         grupo: "pecho",
         pair: "B1",
         registro: "reps",
         steps: [
-          "Un pie adelante, brazos abiertos y codos suaves.",
-          "Junta las manos frente al pecho; aprieta 1 s.",
-          "Abre en 3 s, sin que el hombro se vaya atrás.",
-          "Más difícil: da un paso más adelante.",
+          "Banda bajo los omoplatos, rodillas dobladas y codos a 45° del cuerpo.",
+          "Empuja al techo juntando las manos; aprieta el pecho 1 s.",
+          "Baja en 3 s hasta tocar el mat con los codos.",
+          "Más difícil: agarra la banda más corta.",
         ],
         alternatives: [{ id: "casa-flexiones", note: "sin banda." }],
       },
@@ -516,21 +509,21 @@ export const casa: Record<string, Casa> = {
         alternatives: [{ id: "casa-laterales-botellas", note: "sin banda." }],
       },
       {
-        images: img("Cable_Rope_Overhead_Triceps_Extension"),
+        images: img("Speed_Band_Overhead_Triceps"),
         title: "Tríceps sobre la cabeza con banda",
         reps: "3 × 12–20",
-        desc: "Mismo anclaje, de espaldas a la puerta.",
+        desc: "La parte larga del tríceps, la que da volumen al brazo.",
         watch,
         grupo: "tríceps",
         pair: "C1",
         registro: "reps",
         steps: [
-          "Un pie adelante, codos al frente y quietos.",
-          "Estira los brazos sin arquear la lumbar.",
-          "Vuelve en 3 s hasta estirar atrás.",
-          "Más difícil: da un paso más adelante.",
+          "Pisa la banda con el pie de atrás y súbela por detrás de la espalda.",
+          "Codos al frente y quietos; estira los brazos sin arquear la lumbar.",
+          "Baja en 3 s hasta estirar atrás.",
+          "Más difícil: pisa la banda más arriba para acortarla.",
         ],
-        alternatives: [{ id: "casa-flexiones-cerradas", note: "sin banda." }],
+        alternatives: [{ id: "casa-flexiones-cerradas", note: "sin banda." }, { id: "fondos-banco", note: "en la silla, contra la pared." }],
       },
       {
         images: img("Standing_Biceps_Cable_Curl"),

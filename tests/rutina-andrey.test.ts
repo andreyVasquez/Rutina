@@ -83,17 +83,22 @@ test("casa: mismas series por músculo que el gym", () => {
 });
 
 test("casa: nada que no haya en la casa", () => {
-  const deGym = /máquina|polea|mancuerna|smith|prensa|barra|peck|rueda|banco/i;
+  // En el apto tampoco se puede enganchar la banda en una puerta.
+  const noHay = /máquina|polea|mancuerna|smith|prensa|barra|peck|rueda|banco|puerta|ancl/i;
   for (const id of DIAS_GYM)
     for (const ex of lista(id, "casa")) {
       // "Reemplaza la rueda" explica el cambio; no la pide.
       const textos = [ex.title, ex.desc.replace("Reemplaza la rueda", ""), ...(ex.steps ?? [])];
-      for (const s of textos) assert.doesNotMatch(s, deGym, ex.title);
+      for (const s of textos) assert.doesNotMatch(s, noHay, ex.title);
       if (ex.registro === "no") continue;
-      assert.equal(ex.registro, "reps", `${ex.title}: las bandas no marcan kilos`);
+      // Solo el morral tiene un peso que anotar.
+      const conMorral = /morral/.test(ex.desc);
+      assert.equal(ex.registro, conMorral ? undefined : "reps", `${ex.title}: registro`);
       assert.match(ex.steps!.at(-1)!, /^Más difícil: /, ex.title);
       assert.ok(ex.alternatives?.length, `${ex.title}: sin alternativa`);
     }
+  for (const [id, a] of Object.entries(altCatalog))
+    if (id.startsWith("casa-")) for (const s of [a.title, a.desc, ...a.steps]) assert.doesNotMatch(s, noHay, id);
 });
 
 test("nada de carga pesada sobre la columna", () => {
