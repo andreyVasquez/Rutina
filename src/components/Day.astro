@@ -22,7 +22,7 @@ const avisoWatch = (lista: Exercise[], i: number) =>
 
 /**
  * Versiones de la sesión. `data-lugar` en la sección dice cuál se ve y el CSS
- * oculta los [data-solo] de la otra; el selector lo maneja andrey/Hoy.astro.
+ * oculta los [data-solo] de la otra; las pestañas las maneja andrey/Hoy.astro.
  */
 const versiones = [
   { lugar: "gym", idDia: day.id, exercises: day.exercises, equipo: undefined },
@@ -30,6 +30,8 @@ const versiones = [
     ? [{ lugar: "casa", idDia: `${day.id}-casa`, exercises: day.casa.exercises, equipo: day.casa.equipo }]
     : []),
 ];
+const tab = (lugar: string) => `${day.id}-tab-${lugar}`;
+const panel = (lugar: string) => `${day.id}-panel-${lugar}`;
 ---
 
 <section class="day" id={day.id} data-dia data-lugar="gym">
@@ -43,14 +45,20 @@ const versiones = [
       </div>
     </header>
     {day.casa && (
-      <div class="lugar" role="group" aria-label="Dónde entrenas">
-        <button type="button" data-ir-a="gym" aria-pressed="true">Gym</button>
-        <button type="button" data-ir-a="casa" aria-pressed="false">Casa</button>
-      </div>
-    )}
-    {Astro.slots.has("default") && (
-      <div data-solo="gym">
-        <slot />
+      <div class="tabs" role="tablist" aria-label="Dónde entrenas">
+        {[["gym", "Gym"], ["casa", "Casa"]].map(([lugar, nombre], i) => (
+          <button
+            type="button"
+            role="tab"
+            id={tab(lugar)}
+            aria-controls={panel(lugar)}
+            aria-selected={i === 0 ? "true" : "false"}
+            tabindex={i === 0 ? 0 : -1}
+            data-ir-a={lugar}
+          >
+            {nombre}
+          </button>
+        ))}
       </div>
     )}
     {day.quote && <p class="day-quote reveal">{day.quote}</p>}
@@ -65,7 +73,14 @@ const versiones = [
       </aside>
     )}
     {versiones.map(({ lugar, idDia, exercises, equipo }) => (
-      <div data-solo={lugar} data-version>
+      <div
+        data-solo={lugar}
+        data-version
+        id={day.casa && panel(lugar)}
+        role={day.casa && "tabpanel"}
+        aria-labelledby={day.casa && tab(lugar)}
+      >
+        {lugar === "gym" && <slot />}
         {seguimiento && watchPlan(exercises).length > 0 && (
           <p class="watch-plan">⌚ En el reloj: <b>{watchPlan(exercises).join(" → ")}</b></p>
         )}

@@ -3,7 +3,7 @@
  * Panel de hoy: la sesión que toca, la semana marcada, creatina y proteína, y
  * el día de pico y placa. También ordena los días de la página, porque la
  * sesión express se mueve con el pico y placa (ver src/lib/semana.ts), y maneja
- * el selector Gym | Casa de cada día.
+ * las pestañas Gym | Casa de cada día.
  *
  * Guarda en localStorage: `hecho` (ejercicios marcados por fecha), `habitos`
  * (creatina y proteína por fecha), `ajustes` (día de pico y placa) y `lugar`
@@ -111,10 +111,14 @@ const inicial = ["L", "M", "M", "J", "V", "S", "D"];
   const pintarLugar = () => {
     const lugares = leer<Lugares>(K.lugar, {});
     for (const s of secciones) {
-      const botones = s.querySelectorAll<HTMLElement>("[data-ir-a]");
-      if (!botones.length) continue;
+      const tabs = s.querySelectorAll<HTMLElement>("[data-ir-a]");
+      if (!tabs.length) continue;
       s.dataset.lugar = lugares[s.id] ?? "gym";
-      botones.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.irA === s.dataset.lugar)));
+      tabs.forEach((t) => {
+        const activa = t.dataset.irA === s.dataset.lugar;
+        t.setAttribute("aria-selected", String(activa));
+        t.tabIndex = activa ? 0 : -1;
+      });
     }
   };
 
@@ -227,14 +231,22 @@ const inicial = ["L", "M", "M", "J", "V", "S", "D"];
     const id = btn?.closest<HTMLElement>("[data-ex-id]")?.dataset.exId;
     if (id) marcar(id);
   });
-  document.querySelectorAll<HTMLElement>("[data-ir-a]").forEach((b) =>
-    b.addEventListener("click", () => {
-      const id = b.closest<HTMLElement>("[data-dia]")!.id;
-      guardar(K.lugar, { ...leer<Lugares>(K.lugar, {}), [id]: b.dataset.irA as Lugar });
+  document.querySelectorAll<HTMLElement>("[data-ir-a]").forEach((t) => {
+    t.addEventListener("click", () => {
+      const id = t.closest<HTMLElement>("[data-dia]")!.id;
+      guardar(K.lugar, { ...leer<Lugares>(K.lugar, {}), [id]: t.dataset.irA as Lugar });
       pintarLugar();
       pintar();
-    }),
-  );
+    });
+    // Son dos pestañas: cualquiera de las dos flechas pasa a la otra.
+    t.addEventListener("keydown", (e) => {
+      if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+      e.preventDefault();
+      const otra = (t.nextElementSibling ?? t.previousElementSibling) as HTMLElement;
+      otra.click();
+      otra.focus();
+    });
+  });
   // Guardar el peso de un ejercicio lo da por hecho.
   document.addEventListener("rutina:registro", (e) => marcar((e as CustomEvent<string>).detail, true));
   document.addEventListener("rutina:cuerpo", pintar);
